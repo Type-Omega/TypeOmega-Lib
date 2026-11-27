@@ -32,8 +32,11 @@ final class ToolHeader {
             group.addWidget(new ImageWidget(3, 3, 16, 16, new ItemStackTexture(icon)));
             textX = 23;
         }
-        group.addWidget(new LabelWidget(textX, 4, title).setTextColor(t.title()).setDropShadow(t.textShadow()));
-        group.addWidget(ToolControls.dimLabel(t, textX, 13, subtitle));
+        // EN: Title at y 3 and subtitle at y 12 keep descenders (g, p, y) inside the 22 px bar.
+        // PT: Título em y 3 e subtítulo em y 12 mantêm as hastes (g, p, y) dentro da barra de 22 px.
+        // ZH: 标题 y=3、副标题 y=12，使下伸字母（g、p、y）留在 22 像素的标题栏内。
+        group.addWidget(new LabelWidget(textX, 3, title).setTextColor(t.title()).setDropShadow(t.textShadow()));
+        group.addWidget(ToolControls.dimLabel(t, textX, 12, subtitle));
         IGuiTexture badgeCalm = ToolTextures.badge(t, false), badgeRed = ToolTextures.badge(t, true);
         int bx = width - BADGE_WIDTH - 4;
         group.addWidget(new ImageWidget(bx, 4, BADGE_WIDTH, 14, () -> alert.getAsBoolean() ? badgeRed : badgeCalm));
