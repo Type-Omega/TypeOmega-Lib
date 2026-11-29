@@ -133,10 +133,6 @@ dependencies {
     modImplementation("com.lowdragmc.ldlib:ldlib-forge-${minecraft_version}:${ldlib_version}") { transitive = false }
     modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
     modImplementation("dev.toma.configuration:configuration-forge-${minecraft_version}:${configuration_version}")
-    // EN: AE2 compile-only for the optional AE2 section of `/typeomegalib bench factory` (guarded by ModList).
-    // PT: AE2 apenas em compilação para a seção opcional de AE2 do `/typeomegalib bench factory` (protegida por ModList).
-    // ZH: 仅编译期依赖 AE2，用于 `/typeomegalib bench factory` 的可选 AE2 区块（由 ModList 守卫）。
-    modCompileOnly("curse.maven:applied-energistics-2-223794:7148487") { transitive = false }
 
     compileOnly 'org.projectlombok:lombok:1.18.24'
     testImplementation platform('org.junit:junit-bom:5.10.2')
