@@ -79,10 +79,10 @@ public final class Ae2FactorySection {
         level.setBlockAndUpdate(origin.offset(-1, 1, 0), AEBlocks.DENSE_ENERGY_CELL.block().defaultBlockState());
         placed += 2;
 
-        // 2 ME Drives with 256k storage cells (20 * 63 = 1260 type slots for ~500 types)
-        BlockPos drivePos = origin.offset(2, 0, 0);
+        // 2 ME Drives on top of controller (20 * 63 = 1260 type slots for ~500 types)
+        BlockPos drivePos = origin.offset(0, 2, 0);
         for (int i = 0; i < 2; i++) {
-            BlockPos dp = origin.offset(2, i, 0);
+            BlockPos dp = origin.offset(0, 2, i);
             level.setBlockAndUpdate(dp, AEBlocks.DRIVE.block().defaultBlockState());
             placed++;
             if (level.getBlockEntity(dp) instanceof DriveBlockEntity drive) {
@@ -92,19 +92,23 @@ public final class Ae2FactorySection {
             }
         }
 
-        // Dense smart cable spine extending along +X from controller
+        // Two dense smart cable spines extending along +X from controller (z=1 for CPUs/Providers, z=0 for
+        // Buses/Interfaces)
         int cpuCount = profile == FactoryProfile.SMALL ? 2 : (profile == FactoryProfile.REFERENCE ? 8 : 16);
-        int pairCount = profile == FactoryProfile.SMALL ? 4 : (profile == FactoryProfile.REFERENCE ? 16 : 32);
-        int spineLen = Math.max(cpuCount * 2, pairCount + 4);
+        int pairCount = profile == FactoryProfile.SMALL ? 4 : (profile == FactoryProfile.REFERENCE ? 14 : 16);
+        int spineLen = Math.max(cpuCount * 3, pairCount + 4);
         for (int x = 0; x < spineLen; x++) {
-            BlockPos cp = origin.offset(2 + x, 0, 1);
-            placeCable(level, cp, true);
-            placed++;
+            placeCable(level, origin.offset(2 + x, 0, 1), true);
+            placeCable(level, origin.offset(2 + x, 0, 0), true);
+            placed += 2;
         }
 
-        // Crafting CPUs (each 2x2x2 = 4x 64k storage + 4x crafting accelerator)
+        // Crafting CPUs (spaced 1 block apart so each 2x2x2 forms its own CPU)
+        // EN: 1-block X spacing prevents adjacent AE2 crafting units from merging into a single CPU.
+        // PT: O espaçamento de 1 bloco em X evita que CPUs AE2 adjacentes se fundam numa única CPU.
+        // ZH: X 方向间隔 1 格可防止相邻 AE2 合成单元合并成同一台 CPU。
         for (int c = 0; c < cpuCount; c++) {
-            int bx = 2 + c * 2;
+            int bx = 2 + c * 3;
             for (int dx = 0; dx < 2; dx++) {
                 for (int dz = 0; dz < 2; dz++) {
                     BlockPos p0 = origin.offset(bx + dx, 0, 2 + dz);
@@ -138,13 +142,9 @@ public final class Ae2FactorySection {
                     provider.getLogic().getPatternInv().addItems(pattern);
                 }
 
-                // Export Bus on cable facing DOWN into a Wooden Crate with Item Voiding cover
+                // Export Bus on cable facing NORTH into a Wooden Crate with Item Voiding cover
                 BlockPos busPos = origin.offset(x, 0, -1);
                 BlockPos cratePos = origin.offset(x, 0, -2);
-                level.setBlockAndUpdate(origin.offset(x, 0, 0), AEBlocks.CABLE_BUS.block().defaultBlockState());
-                if (level.getBlockEntity(origin.offset(x, 0, 0)) instanceof IPartHost host) {
-                    host.addPart(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), null, null);
-                }
                 level.setBlockAndUpdate(cratePos, GTMachines.WOODEN_CRATE.getBlock().defaultBlockState());
                 if (level.getBlockEntity(cratePos) instanceof MetaMachineBlockEntity mbe) {
                     CoverDefinition voidDef = GTCovers.ITEM_VOIDING;
@@ -164,7 +164,9 @@ public final class Ae2FactorySection {
                     var part = host.addPart(AEParts.EXPORT_BUS.asItem(), Direction.NORTH, null);
                     if (part != null) {
                         part.getUpgrades().addItems(AEItems.CRAFTING_CARD.stack());
-                        part.getUpgrades().addItems(AEItems.SPEED_CARD.stack());
+                        for (int sc = 0; sc < 3; sc++) {
+                            part.getUpgrades().addItems(AEItems.SPEED_CARD.stack());
+                        }
                         part.getConfigManager().putSetting(Settings.CRAFT_ONLY, YesNo.YES);
                         part.getConfig().setStack(0, new GenericStack(AEItemKey.of(job.output), 1));
                     }

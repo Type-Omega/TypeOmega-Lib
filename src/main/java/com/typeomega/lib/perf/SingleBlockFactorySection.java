@@ -57,7 +57,7 @@ public final class SingleBlockFactorySection {
                 { Direction.UP, Direction.NORTH, Direction.SOUTH },
                 { Direction.NORTH, Direction.DOWN, Direction.WEST },
                 { Direction.SOUTH, Direction.DOWN, Direction.WEST },
-                { Direction.EAST, Direction.DOWN, Direction.NORTH }
+                { Direction.EAST, Direction.NORTH, Direction.DOWN }
         };
         Direction[] frontDirs = { Direction.WEST, Direction.EAST, Direction.EAST, Direction.SOUTH };
 
@@ -203,7 +203,7 @@ public final class SingleBlockFactorySection {
                                 new Direction[] { Direction.UP, Direction.NORTH, Direction.SOUTH });
                     }
                     boolean isLast = (s == stepCount - 1);
-                    MachineSetupHelper.seedMachineInputs(simple, step.spec(), isLast);
+                    MachineSetupHelper.seedMachineInputs(simple, step.spec(), true);
                     if (!isLast) {
                         simple.setOutputFacingItems(Direction.EAST);
                         simple.setAutoOutputItems(true);
@@ -297,7 +297,7 @@ public final class SingleBlockFactorySection {
                 MachineSetupHelper.setFreshBlock(level, srcPos, genDef.getBlock().defaultBlockState());
                 MetaMachine gm = MachineSetupHelper.getMetaMachine(level, srcPos);
                 if (gm != null) {
-                    if (gm instanceof SimpleTieredMachine st) st.setFrontFacing(Direction.UP);
+                    gm.setFrontFacing(Direction.UP);
                     MachineSetupHelper.seedMachineInputs(gm, fuelSpec, false);
                     MachineSetupHelper.placeCreativeTank(level, srcPos.south(), Direction.NORTH,
                             fuelSpec.fluidInputs().get(0), 20_000);
@@ -311,7 +311,7 @@ public final class SingleBlockFactorySection {
                     MachineSetupHelper.setFreshBlock(level, sidePos, sideGen.getBlock().defaultBlockState());
                     MetaMachine sgm = MachineSetupHelper.getMetaMachine(level, sidePos);
                     if (sgm != null) {
-                        if (sgm instanceof SimpleTieredMachine st) st.setFrontFacing(Direction.EAST);
+                        sgm.setFrontFacing(Direction.EAST);
                         MachineSetupHelper.seedMachineInputs(sgm, fuelSpec, false);
                         MachineSetupHelper.placeCreativeTank(level, sidePos.west(), Direction.EAST,
                                 fuelSpec.fluidInputs().get(0), 20_000);
@@ -320,12 +320,12 @@ public final class SingleBlockFactorySection {
                 }
                 MachineDefinition bufDef = GTMachines.BATTERY_BUFFER_4[tier];
                 if (bufDef != null) {
-                    BlockPos bufPos = bayPos.offset(-1, 0, 0);
+                    BlockPos bufPos = bayPos.offset(-1, 0, 1);
                     MachineSetupHelper.setFreshBlock(level, bufPos, bufDef.getBlock().defaultBlockState());
                     if (MachineSetupHelper.getMetaMachine(level, bufPos) instanceof BatteryBufferMachine buf) {
                         ItemStack bat = batteryForTier(tier);
                         for (int s = 0; s < 4; s++) buf.getBatteryInventory().setStackInSlot(s, bat.copy());
-                        buf.setFrontFacing(Direction.EAST);
+                        buf.setFrontFacing(Direction.WEST);
                     }
                     powerCounter[0] += 3;
                 } else {
@@ -350,38 +350,46 @@ public final class SingleBlockFactorySection {
 
     private static void attachCreativeInputs(ServerLevel level, BlockPos mPos, RecipeCatalog.Spec spec,
                                              Direction[] faces) {
-        int faceIdx = 0;
-        for (int i = 0; i < spec.itemInputs().size(); i++) {
-            ItemStack in = spec.itemInputs().get(i);
-            if (faceIdx < faces.length - 1 || (faceIdx == faces.length - 1 &&
-                    spec.itemInputs().size() - i + spec.fluidInputs().size() <= 1)) {
+        if (spec.itemInputs().size() + spec.fluidInputs().size() <= faces.length) {
+            int faceIdx = 0;
+            for (ItemStack in : spec.itemInputs()) {
                 Direction d = faces[faceIdx++];
                 MachineSetupHelper.placeCreativeChest(level, mPos.relative(d), d.getOpposite(), in, 64);
-            } else if (faceIdx < faces.length) {
-                Direction d = faces[faceIdx++];
-                BlockPos pipePos = mPos.relative(d);
-                MachineSetupHelper.placePipeConnected(level, pipePos,
-                        MachineSetupHelper.itemPipeBlock(GTValues.HV), d.getOpposite());
-                PipeBlockEntity<?, ?> pipeBe = level.getBlockEntity(pipePos) instanceof PipeBlockEntity<?, ?> p ? p :
-                        null;
-                int placedOnPipe = 0;
-                for (Direction side : Direction.values()) {
-                    if (side == d.getOpposite() || placedOnPipe + i >= spec.itemInputs().size()) continue;
-                    BlockPos np = pipePos.relative(side);
-                    if (level.isEmptyBlock(np)) {
-                        MachineSetupHelper.placeCreativeChest(level, np, side.getOpposite(),
-                                spec.itemInputs().get(i + placedOnPipe), 64);
-                        if (pipeBe != null) pipeBe.setConnection(side, true, false);
-                        placedOnPipe++;
-                    }
-                }
-                break;
             }
+            for (FluidStack fl : spec.fluidInputs()) {
+                Direction d = faces[faceIdx++];
+                MachineSetupHelper.placeCreativeTank(level, mPos.relative(d), d.getOpposite(), fl, 16_000);
+            }
+            return;
         }
+        int faceIdx = 0;
         for (FluidStack fl : spec.fluidInputs()) {
-            if (faceIdx >= faces.length) break;
+            if (faceIdx >= faces.length - 1) break;
             Direction d = faces[faceIdx++];
             MachineSetupHelper.placeCreativeTank(level, mPos.relative(d), d.getOpposite(), fl, 16_000);
+        }
+        if (faceIdx < faces.length && !spec.itemInputs().isEmpty()) {
+            Direction d = faces[faceIdx];
+            BlockPos pipe1 = mPos.relative(d);
+            BlockPos pipe2 = pipe1.relative(d);
+            Block pipeBlock = MachineSetupHelper.itemPipeBlock(GTValues.HV);
+            MachineSetupHelper.placePipeConnected(level, pipe1, pipeBlock, d.getOpposite(), d);
+            MachineSetupHelper.placePipeConnected(level, pipe2, pipeBlock, d.getOpposite());
+            PipeBlockEntity<?, ?> p1 = level.getBlockEntity(pipe1) instanceof PipeBlockEntity<?, ?> a ? a : null;
+            PipeBlockEntity<?, ?> p2 = level.getBlockEntity(pipe2) instanceof PipeBlockEntity<?, ?> b ? b : null;
+            int idx = 0;
+            for (BlockPos pp : new BlockPos[] { pipe1, pipe2 }) {
+                PipeBlockEntity<?, ?> pb = (pp == pipe1) ? p1 : p2;
+                for (Direction side : Direction.values()) {
+                    if (idx >= spec.itemInputs().size()) break;
+                    BlockPos np = pp.relative(side);
+                    if (level.isEmptyBlock(np)) {
+                        MachineSetupHelper.placeCreativeChest(level, np, side.getOpposite(),
+                                spec.itemInputs().get(idx++), 64);
+                        if (pb != null) pb.setConnection(side, true, false);
+                    }
+                }
+            }
         }
     }
 

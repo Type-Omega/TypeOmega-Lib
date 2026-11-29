@@ -103,8 +103,11 @@ public final class MultiblockFactorySection {
         List<MultiblockMachineDefinition> candidates = collectCandidates(catalog);
         if (candidates.isEmpty()) return 0;
 
-        MachineDefinition parallelHatch = firstMachine("gtceu:iv_parallel_hatch", "gtceu:ev_parallel_hatch",
-                "gtna:iv_parallel_hatch", "gtna:ev_parallel_hatch");
+        // EN: Prefer EV (4x) parallel hatch so large multiblocks don't brown out EU on ZPM hatches.
+        // PT: Preferir parallel hatch EV (4x) para evitar falta de energia nos multiblocos em hatches ZPM.
+        // ZH: 优先使用 EV（4x）并行仓，避免大型多方块在 ZPM 能源仓下因功耗过高断电。
+        MachineDefinition parallelHatch = firstMachine("gtceu:ev_parallel_hatch", "gtceu:iv_parallel_hatch",
+                "gtna:ev_parallel_hatch", "gtna:iv_parallel_hatch");
         MachineDefinition threadHatch = firstMachine("gtna:iv_thread_hatch", "gtna:ev_thread_hatch",
                 "gtna:zpm_thread_hatch");
         MachineDefinition autoMaint = GTMachines.AUTO_MAINTENANCE_HATCH;
@@ -195,35 +198,30 @@ public final class MultiblockFactorySection {
             }
         }
 
-        // Upgrade low-tier energy hatches to ZPM (16A -> 4A -> 2A if accepted) so parallel multiblocks never brown out
-        MachineDefinition zpm16 = GTMachines.ENERGY_INPUT_HATCH_16A[GTValues.ZPM];
-        MachineDefinition zpm4 = GTMachines.ENERGY_INPUT_HATCH_4A[GTValues.ZPM];
-        MachineDefinition zpmBase = GTMachines.ENERGY_INPUT_HATCH[GTValues.ZPM];
+        // Upgrade low-tier energy/item/fluid hatches so parallel recipes never brown out or lack input slots
+        MachineDefinition[] energyTargets = new MachineDefinition[] {
+                GTMachines.ENERGY_INPUT_HATCH_16A[GTValues.ZPM],
+                GTMachines.ENERGY_INPUT_HATCH_4A[GTValues.ZPM],
+                GTMachines.ENERGY_INPUT_HATCH[GTValues.ZPM],
+                GTMachines.ENERGY_INPUT_HATCH[GTValues.IV]
+        };
+        MachineDefinition[] itemTargets = new MachineDefinition[] { GTMachines.ITEM_IMPORT_BUS[GTValues.IV] };
+        MachineDefinition[] fluidTargets = new MachineDefinition[] { GTMachines.FLUID_IMPORT_HATCH[GTValues.IV] };
         for (IMultiPart part : new ArrayList<>(controller.getParts())) {
             if (part instanceof EnergyHatchPartMachine eh && eh.energyContainer.getHandlerIO() == IO.IN) {
-                BlockPos hp = eh.getPos();
-                BlockState prev = level.getBlockState(hp);
-                boolean upgraded = false;
-                for (MachineDefinition cand : new MachineDefinition[] { zpm16, zpm4, zpmBase,
-                        GTMachines.ENERGY_INPUT_HATCH[GTValues.IV] }) {
-                    if (cand == null) continue;
-                    level.setBlockAndUpdate(hp, cand.getBlock().defaultBlockState());
-                    if (controller.checkPatternWithLock()) {
-                        controller.onStructureFormed();
-                        upgraded = true;
-                        break;
-                    }
-                }
-                if (!upgraded) {
-                    level.setBlockAndUpdate(hp, prev);
-                    controller.checkPatternWithLock();
-                    controller.onStructureFormed();
-                }
-            }
+                tryUpgradePart(level, controller, eh.getPos(), energyTargets);
+            } else if (part instanceof ItemBusPartMachine bus && bus.getInventory().getHandlerIO() == IO.IN &&
+                    bus.getTier() < GTValues.IV) {
+                        tryUpgradePart(level, controller, bus.getPos(), itemTargets);
+                    } else
+                if (part instanceof FluidHatchPartMachine fh && fh.tank.getHandlerIO() == IO.IN &&
+                        fh.getTier() < GTValues.IV) {
+                            tryUpgradePart(level, controller, fh.getPos(), fluidTargets);
+                        }
         }
         if (controller.getParts().stream().noneMatch(p -> p instanceof EnergyHatchPartMachine eh &&
                 eh.energyContainer.getHandlerIO() == IO.IN)) {
-            MachineDefinition hatch = zpm16 != null ? zpm16 : GTMachines.ENERGY_INPUT_HATCH[GTValues.IV];
+            MachineDefinition hatch = energyTargets[0] != null ? energyTargets[0] : energyTargets[3];
             tryInstallHatch(level, controller, casingCandidates, hatch);
         }
         if (controller.getParts().stream().noneMatch(p -> p instanceof ItemBusPartMachine b &&
@@ -347,7 +345,7 @@ public final class MultiblockFactorySection {
                 String key = "item:" + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(in.getItem());
                 if (attachedSources.add(key)) toFeed.add(in);
             }
-            attachItemFeeders(level, bus.getPos(), toFeed, logisticsCounter);
+            attachItemFeeders(level, bus, toFeed, logisticsCounter);
         }
         if (!fluidHatches.isEmpty()) {
             FluidHatchPartMachine primaryHatch = fluidHatches.get(0);
@@ -361,8 +359,9 @@ public final class MultiblockFactorySection {
                 hatch.tank.fill(copy, IFluidHandler.FluidAction.EXECUTE);
                 String key = "fluid:" + net.minecraftforge.registries.ForgeRegistries.FLUIDS.getKey(fluid.getFluid());
                 if (attachedSources.add(key)) {
-                    Direction open = findOpenNeighbor(level, hatch.getPos());
+                    Direction open = findOpenNeighbor(level, hatch.getPos(), hatch);
                     if (open != null && fluidHatches.size() >= spec.fluidInputs().size()) {
+                        if (hatch.isFacingValid(open)) hatch.setFrontFacing(open);
                         MachineSetupHelper.placeCreativeTank(level, hatch.getPos().relative(open), open.getOpposite(),
                                 fluid, 100_000);
                         logisticsCounter[0]++;
@@ -372,16 +371,18 @@ public final class MultiblockFactorySection {
                 }
             }
             if (!toFeed.isEmpty()) {
-                attachFluidFeeders(level, primaryHatch.getPos(), toFeed, logisticsCounter);
+                attachFluidFeeders(level, primaryHatch, toFeed, logisticsCounter);
             }
         }
     }
 
-    private static void attachItemFeeders(ServerLevel level, BlockPos busPos, List<ItemStack> items,
+    private static void attachItemFeeders(ServerLevel level, ItemBusPartMachine bus, List<ItemStack> items,
                                           int[] counter) {
         if (items.isEmpty()) return;
-        Direction open = findOpenNeighbor(level, busPos);
+        BlockPos busPos = bus.getPos();
+        Direction open = findOpenNeighbor(level, busPos, bus);
         if (open == null) return;
+        if (bus.isFacingValid(open)) bus.setFrontFacing(open);
         if (items.size() == 1) {
             MachineSetupHelper.placeCreativeChest(level, busPos.relative(open), open.getOpposite(), items.get(0), 64);
             counter[0]++;
@@ -405,11 +406,13 @@ public final class MultiblockFactorySection {
         }
     }
 
-    private static void attachFluidFeeders(ServerLevel level, BlockPos hatchPos, List<FluidStack> fluids,
+    private static void attachFluidFeeders(ServerLevel level, FluidHatchPartMachine hatch, List<FluidStack> fluids,
                                            int[] counter) {
         if (fluids.isEmpty()) return;
-        Direction open = findOpenNeighbor(level, hatchPos);
+        BlockPos hatchPos = hatch.getPos();
+        Direction open = findOpenNeighbor(level, hatchPos, hatch);
         if (open == null) return;
+        if (hatch.isFacingValid(open)) hatch.setFrontFacing(open);
         if (fluids.size() == 1) {
             MachineSetupHelper.placeCreativeTank(level, hatchPos.relative(open), open.getOpposite(), fluids.get(0),
                     100_000);
@@ -434,6 +437,22 @@ public final class MultiblockFactorySection {
         }
     }
 
+    private static void tryUpgradePart(ServerLevel level, WorkableElectricMultiblockMachine controller,
+                                       BlockPos pos, MachineDefinition[] candidates) {
+        BlockState prev = level.getBlockState(pos);
+        for (MachineDefinition cand : candidates) {
+            if (cand == null) continue;
+            level.setBlockAndUpdate(pos, cand.getBlock().defaultBlockState());
+            if (controller.checkPatternWithLock()) {
+                controller.onStructureFormed();
+                return;
+            }
+        }
+        level.setBlockAndUpdate(pos, prev);
+        controller.checkPatternWithLock();
+        controller.onStructureFormed();
+    }
+
     private static void tryInstallHatch(ServerLevel level, WorkableElectricMultiblockMachine controller,
                                         List<BlockPos> candidates, MachineDefinition hatchDef) {
         for (BlockPos pos : candidates) {
@@ -451,8 +470,13 @@ public final class MultiblockFactorySection {
     }
 
     private static Direction findOpenNeighbor(ServerLevel level, BlockPos pos) {
+        return findOpenNeighbor(level, pos, null);
+    }
+
+    private static Direction findOpenNeighbor(ServerLevel level, BlockPos pos, MetaMachine mm) {
         for (Direction dir : new Direction[] { Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST,
                 Direction.UP, Direction.DOWN }) {
+            if (mm != null && !mm.isFacingValid(dir)) continue;
             if (level.isEmptyBlock(pos.relative(dir))) return dir;
         }
         return null;

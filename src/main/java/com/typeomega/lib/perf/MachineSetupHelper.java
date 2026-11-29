@@ -229,30 +229,37 @@ public final class MachineSetupHelper {
         Direction front = machine.getFrontFacing();
         boolean placedItem = !needItemVoid;
         boolean placedFluid = !needFluidVoid;
-        // EN: Place only the voiding covers matching actual outputs so FluidVoidingCover never drains input tanks.
-        // PT: Instala apenas os covers de descarte das saídas reais para não drenar tanques de entrada.
-        // ZH: 仅安装与实际产物对应的销毁覆盖板，避免流体销毁覆盖板抽空输入槽。
-        for (Direction side : new Direction[] { Direction.EAST, Direction.WEST, Direction.UP, Direction.NORTH,
-                Direction.SOUTH, Direction.DOWN }) {
-            if (side == front || coverable.hasCover(side)) continue;
-            if (!placedItem && GTCovers.ITEM_VOIDING != null &&
-                    coverable.canPlaceCoverOnSide(GTCovers.ITEM_VOIDING, side)) {
-                placedItem = coverable.placeCoverOnSide(side, GTItems.COVER_ITEM_VOIDING.asStack(),
-                        GTCovers.ITEM_VOIDING, null);
-                if (placedItem && coverable.getCoverAtSide(side) instanceof IControllable ctrl) {
-                    ctrl.setWorkingEnabled(true);
+        // EN: Prefer empty neighbor faces first so voiding covers never block CreativeChest/Tank/cable faces.
+        // PT: Prefere faces vizinhas vazias para que covers de descarte nunca bloqueiem entradas ou cabos.
+        // ZH: 优先选择相邻空气面安装销毁覆盖板，避免阻塞创意输入端或线缆。
+        Direction[] order = { Direction.UP, Direction.DOWN, Direction.WEST, Direction.EAST, Direction.SOUTH,
+                Direction.NORTH };
+        for (int pass = 0; pass < 2 && (!placedItem || !placedFluid); pass++) {
+            for (Direction side : order) {
+                if (side == front || coverable.hasCover(side)) continue;
+                if (pass == 0 && machine.getLevel() != null &&
+                        !machine.getLevel().isEmptyBlock(machine.getPos().relative(side))) {
+                    continue;
                 }
-                continue;
-            }
-            if (!placedFluid && GTCovers.FLUID_VOIDING != null &&
-                    coverable.canPlaceCoverOnSide(GTCovers.FLUID_VOIDING, side)) {
-                placedFluid = coverable.placeCoverOnSide(side, GTItems.COVER_FLUID_VOIDING.asStack(),
-                        GTCovers.FLUID_VOIDING, null);
-                if (placedFluid && coverable.getCoverAtSide(side) instanceof IControllable ctrl) {
-                    ctrl.setWorkingEnabled(true);
+                if (!placedItem && GTCovers.ITEM_VOIDING != null &&
+                        coverable.canPlaceCoverOnSide(GTCovers.ITEM_VOIDING, side)) {
+                    placedItem = coverable.placeCoverOnSide(side, GTItems.COVER_ITEM_VOIDING.asStack(),
+                            GTCovers.ITEM_VOIDING, null);
+                    if (placedItem && coverable.getCoverAtSide(side) instanceof IControllable ctrl) {
+                        ctrl.setWorkingEnabled(true);
+                    }
+                    continue;
                 }
+                if (!placedFluid && GTCovers.FLUID_VOIDING != null &&
+                        coverable.canPlaceCoverOnSide(GTCovers.FLUID_VOIDING, side)) {
+                    placedFluid = coverable.placeCoverOnSide(side, GTItems.COVER_FLUID_VOIDING.asStack(),
+                            GTCovers.FLUID_VOIDING, null);
+                    if (placedFluid && coverable.getCoverAtSide(side) instanceof IControllable ctrl) {
+                        ctrl.setWorkingEnabled(true);
+                    }
+                }
+                if (placedItem && placedFluid) break;
             }
-            if (placedItem && placedFluid) break;
         }
     }
 

@@ -71,13 +71,14 @@ public final class RecipeCatalog {
             if (tier < GTValues.LV || tier > GTValues.ZPM) continue;
             String path = def.getId().getPath();
             String ns = def.getId().getNamespace();
-            if (!"gtceu".equals(ns)) continue;
+            if (!"gtceu".equals(ns) && !"gtna".equals(ns) && !"typeomega".equals(ns)) continue;
             if (isExcludedSingleBlock(path)) continue;
             String family = stripTierPrefix(path, tier);
             if (family == null) continue;
             GTRecipeType[] types = def.getRecipeTypes();
             if (types == null || types.length == 0 || types[0] == null) continue;
-            if (path.endsWith("combustion") || path.endsWith("steam_turbine") || path.endsWith("gas_turbine")) {
+            if (path.endsWith("combustion") || path.endsWith("steam_turbine") || path.endsWith("gas_turbine") ||
+                    path.endsWith("rocket_engine")) {
                 generatorFamilies.computeIfAbsent(family, k -> new MachineDefinition[GTValues.TIER_COUNT])[tier] = def;
             } else {
                 singleBlockFamilies.computeIfAbsent(family,
@@ -231,11 +232,14 @@ public final class RecipeCatalog {
         List<Spec> all = specsByType.getOrDefault(type, List.of());
         int maxItemSlots = Math.max(1, type.getMaxInputs(ItemRecipeCapability.CAP));
         int maxFluidSlots = type.getMaxInputs(FluidRecipeCapability.CAP);
+        int maxItemOut = Math.max(1, type.getMaxOutputs(ItemRecipeCapability.CAP));
+        int maxFluidOut = type.getMaxOutputs(FluidRecipeCapability.CAP);
         List<Spec> fit = new ArrayList<>();
         for (Spec s : all) {
             if (s.baseTier > machineTier) continue;
             if (s.itemInputs.size() + s.nonConsumedItems.size() > maxItemSlots) continue;
             if (s.fluidInputs.size() > maxFluidSlots) continue;
+            if (s.itemOutputs.size() > maxItemOut || s.fluidOutputs.size() > maxFluidOut) continue;
             if (s.itemInputs.size() + s.fluidInputs.size() > 3) continue;
             fit.add(s);
         }
@@ -245,6 +249,7 @@ public final class RecipeCatalog {
                 if (s.baseTier > machineTier) continue;
                 if (s.itemInputs.size() + s.nonConsumedItems.size() > maxItemSlots) continue;
                 if (s.fluidInputs.size() > maxFluidSlots) continue;
+                if (s.itemOutputs.size() > maxItemOut || s.fluidOutputs.size() > maxFluidOut) continue;
                 fit.add(s);
             }
         }

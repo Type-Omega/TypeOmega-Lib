@@ -83,7 +83,8 @@ public final class FactoryBuilder {
         Map<String, int[]> byType = new TreeMap<>();
         int total = 0;
         int working = 0;
-        int loggedIdle = 0;
+        java.util.Set<String> loggedSingles = new java.util.HashSet<>();
+        java.util.Set<String> loggedMultis = new java.util.HashSet<>();
         for (FactorySavedData.MachineEntry entry : data.machines()) {
             BlockPos pos = entry.pos();
             level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -94,15 +95,36 @@ public final class FactoryBuilder {
             if (mm instanceof IRecipeLogicMachine rlm) {
                 RecipeLogic rl = rlm.getRecipeLogic();
                 active = rl.isWorking() || rl.getStatus() == RecipeLogic.Status.WORKING || rlm.isActive();
-                if (!active && loggedIdle < 12) {
-                    loggedIdle++;
-                    long eu = rlm instanceof com.gregtechceu.gtceu.api.machine.WorkableTieredMachine wt ?
-                            wt.energyContainer.getEnergyStored() :
-                            (rlm instanceof com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine mb &&
-                                    mb.getEnergyContainer() != null ? mb.getEnergyContainer().getEnergyStored() : -1);
-                    TypeOmegaLib.LOGGER.info("BENCH non_working type={} category={} pos={} status={} eu={} reasons={}",
-                            entry.typeId(), entry.category(), pos, rl.getStatus(), eu, rl.getFailureReasons());
-                }
+                if (!active && rlm instanceof com.gregtechceu.gtceu.api.machine.WorkableTieredMachine wt &&
+                        loggedSingles.size() < 10 && loggedSingles.add(entry.typeId())) {
+                    var inItems = new java.util.ArrayList<String>();
+                    for (int s = 0; s < wt.importItems.getSlots(); s++) {
+                        var st = wt.importItems.getStackInSlot(s);
+                        if (!st.isEmpty()) inItems.add(st.getCount() + "x" + st.getItem());
+                    }
+                    var inFluids = new java.util.ArrayList<String>();
+                    for (int t = 0; t < wt.importFluids.getTanks(); t++) {
+                        var fs = wt.importFluids.getFluidInTank(t);
+                        if (!fs.isEmpty()) inFluids.add(fs.getAmount() + " " +
+                                net.minecraftforge.registries.ForgeRegistries.FLUIDS.getKey(fs.getFluid()));
+                    }
+                    String circ = wt instanceof com.gregtechceu.gtceu.api.machine.SimpleTieredMachine st ?
+                            st.getCircuitInventory().getStackInSlot(0).toString() : "n/a";
+                    TypeOmegaLib.LOGGER.info(
+                            "BENCH non_working type={} cat={} pos={} status={} eu={} circ={} inItems={} inFluids={} last={} reasons={}",
+                            entry.typeId(), entry.category(), pos, rl.getStatus(),
+                            wt.energyContainer.getEnergyStored(), circ, inItems, inFluids,
+                            rl.getLastRecipe() == null ? "null" : rl.getLastRecipe().id, rl.getFailureReasons());
+                } else if (!active &&
+                        rlm instanceof com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine mb &&
+                        loggedMultis.size() < 15 && loggedMultis.add(entry.typeId())) {
+                            long eu = mb.getEnergyContainer() == null ? -1 : mb.getEnergyContainer().getEnergyStored();
+                            TypeOmegaLib.LOGGER.info(
+                                    "BENCH non_working_multi type={} pos={} formed={} status={} eu={} last={} reasons={}",
+                                    entry.typeId(), pos, mb.isFormed(), rl.getStatus(), eu,
+                                    rl.getLastRecipe() == null ? "null" : rl.getLastRecipe().id,
+                                    rl.getFailureReasons());
+                        }
             }
             if (active) working++;
             int[] pair = byType.computeIfAbsent(entry.typeId(), k -> new int[2]);
@@ -114,7 +136,7 @@ public final class FactoryBuilder {
             TypeOmegaLib.LOGGER.info("BENCH validate_type type={} working={}/{}", e.getKey(), p[1], p[0]);
         }
         if (ModList.get().isLoaded("ae2")) {
-            BlockPos drivePos = new BlockPos(2, BASE_Y, -20);
+            BlockPos drivePos = new BlockPos(0, BASE_Y + 2, -20);
             level.setChunkForced(drivePos.getX() >> 4, drivePos.getZ() >> 4, true);
             level.getChunk(drivePos);
             TypeOmegaLib.LOGGER.info("BENCH {}", Ae2FactorySection.summary(level, drivePos));
