@@ -13,6 +13,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import com.typeomega.lib.lang.TrLanguageProvider;
 import com.typeomega.lib.module.ModuleRegistry;
 import com.typeomega.lib.perf.BenchCommand;
+import com.typeomega.lib.perf.ClientFrameBench;
 import com.typeomega.lib.tooltip.MultiblockTooltip;
 import com.typeomega.lib.ui.UiTexts;
 import com.typeomega.lib.ui.hud.HudClient;
@@ -38,6 +39,7 @@ public final class TypeOmegaLib {
         HudTexts.init();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             HudClient.init();
+            ClientFrameBench.init();
         }
         ModuleRegistry.init();
         FMLJavaModLoadingContext.get().getModEventBus().addListener(TypeOmegaLib::gatherData);
