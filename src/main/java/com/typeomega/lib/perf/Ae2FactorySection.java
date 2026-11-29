@@ -60,6 +60,11 @@ public final class Ae2FactorySection {
     private Ae2FactorySection() {}
 
     public static Result build(ServerLevel level, BlockPos origin, FactoryProfile profile) {
+        for (int cx = (origin.getX() - 4) >> 4; cx <= (origin.getX() + 40) >> 4; cx++) {
+            for (int cz = (origin.getZ() - 10) >> 4; cz <= (origin.getZ() + 10) >> 4; cz++) {
+                level.setChunkForced(cx, cz, true);
+            }
+        }
         int placed = 0;
         // 2x2x2 ME Controller core + Creative Energy Cell
         for (int dx = 0; dx < 2; dx++) {

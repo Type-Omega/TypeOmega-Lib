@@ -50,10 +50,10 @@ public final class FactoryBuilder {
         int chainedPlaced = SingleBlockFactorySection.placeChainedSector(level, new BlockPos(0, BASE_Y, -140),
                 profile, catalog, data, powerCounter, logisticsCounter);
 
-        int[] multiFeeders = { 0 };
+        int[] multiLogistics = { 0 };
         int multiPlaced = MultiblockFactorySection.placeAll(level, new BlockPos(220, BASE_Y, 0),
-                profile.multiblockCount(), catalog, rng, data, multiFeeders);
-        powerCounter[0] += multiFeeders[0];
+                profile.multiblockCount(), catalog, rng, data, multiLogistics);
+        logisticsCounter[0] += multiLogistics[0];
 
         SingleBlockFactorySection.fillRemainingPower(level, new BlockPos(-120, BASE_Y, 16),
                 profile.powerCount() - powerCounter[0], catalog, powerCounter);
@@ -94,10 +94,14 @@ public final class FactoryBuilder {
             if (mm instanceof IRecipeLogicMachine rlm) {
                 RecipeLogic rl = rlm.getRecipeLogic();
                 active = rl.isWorking() || rl.getStatus() == RecipeLogic.Status.WORKING || rlm.isActive();
-                if (!active && loggedIdle < 10) {
+                if (!active && loggedIdle < 12) {
                     loggedIdle++;
-                    TypeOmegaLib.LOGGER.info("BENCH non_working type={} category={} pos={} status={} reasons={}",
-                            entry.typeId(), entry.category(), pos, rl.getStatus(), rl.getFailureReasons());
+                    long eu = rlm instanceof com.gregtechceu.gtceu.api.machine.WorkableTieredMachine wt ?
+                            wt.energyContainer.getEnergyStored() :
+                            (rlm instanceof com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine mb &&
+                                    mb.getEnergyContainer() != null ? mb.getEnergyContainer().getEnergyStored() : -1);
+                    TypeOmegaLib.LOGGER.info("BENCH non_working type={} category={} pos={} status={} eu={} reasons={}",
+                            entry.typeId(), entry.category(), pos, rl.getStatus(), eu, rl.getFailureReasons());
                 }
             }
             if (active) working++;
@@ -110,7 +114,10 @@ public final class FactoryBuilder {
             TypeOmegaLib.LOGGER.info("BENCH validate_type type={} working={}/{}", e.getKey(), p[1], p[0]);
         }
         if (ModList.get().isLoaded("ae2")) {
-            TypeOmegaLib.LOGGER.info("BENCH {}", Ae2FactorySection.summary(level, new BlockPos(0, BASE_Y, -20)));
+            BlockPos drivePos = new BlockPos(2, BASE_Y, -20);
+            level.setChunkForced(drivePos.getX() >> 4, drivePos.getZ() >> 4, true);
+            level.getChunk(drivePos);
+            TypeOmegaLib.LOGGER.info("BENCH {}", Ae2FactorySection.summary(level, drivePos));
         }
         double pct = total > 0 ? (working * 100.0 / total) : 0.0;
         TypeOmegaLib.LOGGER.info(String.format(Locale.ROOT,

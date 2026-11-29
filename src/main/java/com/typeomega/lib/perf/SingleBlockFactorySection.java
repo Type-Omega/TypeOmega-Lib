@@ -69,16 +69,21 @@ public final class SingleBlockFactorySection {
             forceChunks(level, bayPos, 6, 6);
 
             int tier = GTValues.LV + (bayIdx % 7);
-            boolean useGenerators = (bayIdx % 5) < 2 && tier <= GTValues.HV &&
+            boolean useTransformerBay = (bayIdx % 4 == 0);
+            boolean useGenerators = useTransformerBay && (bayIdx % 8 == 0) && tier <= GTValues.HV &&
                     powerCounter[0] + 3 <= profile.powerCount();
 
-            placeBayPower(level, bayPos, tier, useGenerators, catalog, powerCounter);
-
-            Block cable = MachineSetupHelper.cableBlockForTier(tier);
             BlockPos cablePos = bayPos.offset(0, 1, 0);
-            MachineSetupHelper.placePipeConnected(level, cablePos, cable,
-                    Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST);
-            logisticsCounter[0]++;
+            if (useTransformerBay) {
+                placeBayPower(level, bayPos, tier, useGenerators, catalog, powerCounter);
+                Block cable = MachineSetupHelper.cableBlockForTier(tier);
+                MachineSetupHelper.placePipeConnected(level, cablePos, cable,
+                        Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST);
+                logisticsCounter[0]++;
+            } else {
+                MachineSetupHelper.placeCreativeEnergy(level, cablePos, tier, 8);
+                powerCounter[0]++;
+            }
 
             for (int i = 0; i < bayCount; i++) {
                 MachineDefinition def = null;
@@ -152,32 +157,42 @@ public final class SingleBlockFactorySection {
             BlockPos base = new BlockPos(cx, origin.getY(), cz);
             forceChunks(level, base, 8, 5);
 
-            int bayTier = Math.max(GTValues.LV, tpl.steps().get(0).machine().getTier());
-            MachineSetupHelper.placeCreativeEnergy(level, base, Math.min(GTValues.ZPM, bayTier + 1), 16);
+            int maxStepTier = GTValues.LV;
+            for (int s = 0; s < stepCount; s++) {
+                maxStepTier = Math.max(maxStepTier, tpl.steps().get(s).machine().getTier());
+            }
+            int chainPowerTier = Math.min(GTValues.ZPM, maxStepTier + 1);
+            MachineSetupHelper.placeCreativeEnergy(level, base.offset(-1, 1, 0), chainPowerTier, 16);
             powerCounter[0]++;
+            Block chainCable = MachineSetupHelper.cableBlockForTier(chainPowerTier);
 
             for (int s = 0; s < stepCount; s++) {
                 RecipeCatalog.ChainStep step = tpl.steps().get(s);
                 int tier = step.machine().getTier();
                 MachineDefinition def = step.machine();
-                // EN: Overclock step 0 by +2/+1 tiers so upstream runs >= 2x faster than downstream.
-                // PT: Faz overclock na etapa 0 em +2/+1 tiers para manter o buffer da etapa seguinte cheio.
-                // ZH: 为第 0 级机器提高 1-2 个电压等级以保证下游持续满料运转。
-                if (s == 0 && tier < GTValues.ZPM) {
-                    String path = def.getId().getPath();
-                    String fam = path.substring(GTValues.VN[tier].toLowerCase(Locale.ROOT).length() + 1);
-                    MachineDefinition[] famDefs = catalog.singleBlockFamily(fam);
-                    if (famDefs != null) {
-                        int wantTier = Math.min(GTValues.ZPM, tier + 2);
-                        if (famDefs[wantTier] != null) def = famDefs[wantTier];
-                        else if (famDefs[Math.min(GTValues.ZPM, tier + 1)] != null)
-                            def = famDefs[Math.min(GTValues.ZPM, tier + 1)];
-                    }
+                String path = def.getId().getPath();
+                String fam = path.substring(GTValues.VN[tier].toLowerCase(Locale.ROOT).length() + 1);
+                MachineDefinition[] famDefs = catalog.singleBlockFamily(fam);
+                if (famDefs != null && famDefs[chainPowerTier] != null) {
+                    def = famDefs[chainPowerTier];
                 }
                 int mTier = def.getTier();
                 BlockPos mPos = base.offset(s * 2, 2, 0);
-                MachineSetupHelper.placeCreativeEnergy(level, mPos.below(), mTier, 4);
-                powerCounter[0]++;
+                // EN: Supply exact machine tier if family lacked chainPowerTier, else share chain cable trunk.
+                // PT: Usa energia dedicada se faltar o tier na família; senão compartilha o cabo da cadeia.
+                // ZH: 若该家族缺对应等级则单独供电，否则共用产线线缆主干。
+                if (mTier != chainPowerTier) {
+                    MachineSetupHelper.placeCreativeEnergy(level, mPos.below(), mTier, 4);
+                    powerCounter[0]++;
+                } else {
+                    MachineSetupHelper.placePipeConnected(level, base.offset(s * 2, 1, 0), chainCable,
+                            Direction.UP, Direction.WEST, Direction.EAST);
+                    if (s * 2 > 0) {
+                        MachineSetupHelper.placePipeConnected(level, base.offset(s * 2 - 1, 1, 0), chainCable,
+                                Direction.WEST, Direction.EAST);
+                    }
+                    logisticsCounter[0]++;
+                }
 
                 MachineSetupHelper.setFreshBlock(level, mPos, def.getBlock().defaultBlockState());
                 MetaMachine mm = MachineSetupHelper.getMetaMachine(level, mPos);
@@ -282,9 +297,26 @@ public final class SingleBlockFactorySection {
                 MachineSetupHelper.setFreshBlock(level, srcPos, genDef.getBlock().defaultBlockState());
                 MetaMachine gm = MachineSetupHelper.getMetaMachine(level, srcPos);
                 if (gm != null) {
+                    if (gm instanceof SimpleTieredMachine st) st.setFrontFacing(Direction.UP);
                     MachineSetupHelper.seedMachineInputs(gm, fuelSpec, false);
                     MachineSetupHelper.placeCreativeTank(level, srcPos.south(), Direction.NORTH,
                             fuelSpec.fluidInputs().get(0), 20_000);
+                }
+                // EN: Add a second generator at cable tier to cover cable voltage loss across 4 machines.
+                // PT: Adiciona um segundo gerador no tier do cabo para cobrir perda no cabo entre 4 máquinas.
+                // ZH: 在线缆电压等级再加一台发电机，以弥补 4 台机器的线损。
+                MachineDefinition sideGen = defs[tier];
+                if (sideGen != null) {
+                    BlockPos sidePos = bayPos.offset(-1, 1, 0);
+                    MachineSetupHelper.setFreshBlock(level, sidePos, sideGen.getBlock().defaultBlockState());
+                    MetaMachine sgm = MachineSetupHelper.getMetaMachine(level, sidePos);
+                    if (sgm != null) {
+                        if (sgm instanceof SimpleTieredMachine st) st.setFrontFacing(Direction.EAST);
+                        MachineSetupHelper.seedMachineInputs(sgm, fuelSpec, false);
+                        MachineSetupHelper.placeCreativeTank(level, sidePos.west(), Direction.EAST,
+                                fuelSpec.fluidInputs().get(0), 20_000);
+                    }
+                    powerCounter[0]++;
                 }
                 MachineDefinition bufDef = GTMachines.BATTERY_BUFFER_4[tier];
                 if (bufDef != null) {

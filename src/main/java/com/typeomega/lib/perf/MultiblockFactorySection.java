@@ -82,15 +82,14 @@ public final class MultiblockFactorySection {
         String ns = def.getId().getNamespace();
         String path = def.getId().getPath();
         if (!"gtceu".equals(ns) && !"gtna".equals(ns) && !"typeomega".equals(ns)) return false;
-        if (path.contains("boiler") || path.contains("turbine") || path.contains("combustion") ||
-                path.contains("cleanroom") || path.contains("transformer") || path.contains("substation") ||
-                path.contains("miner") || path.contains("drill") || path.contains("pump") ||
-                path.contains("tank") || path.contains("monitor") || path.contains("coke_oven") ||
-                path.contains("primitive") || path.contains("charcoal") || path.contains("rocket") ||
-                path.contains("dyson") || path.contains("elevator") || path.contains("harmony") ||
-                path.contains("godforge") || path.contains("matrix") || path.contains("fusion") ||
-                path.contains("assembly_line") || path.contains("multi_smelter")) {
-            return false;
+        for (String bad : List.of("boiler", "turbine", "combustion", "cleanroom", "transformer", "substation", "miner",
+                "drill", "pump", "tank", "monitor", "coke_oven", "primitive", "charcoal", "rocket", "dyson", "elevator",
+                "harmony", "godforge", "matrix", "fusion", "assembly_line", "multi_smelter", "generator_array",
+                "bec_diode", "blaze_blast_furnace", "brick_kiln", "cold_ice_freezer", "evaporation", "fishing_ground",
+                "incubator", "flotation", "slaughterhouse", "isa_mill", "universal_factory", "vacuum_drying",
+                "duration_tester", "data_bank", "data_center", "network_switch", "research_station", "pcb_factory",
+                "transcendent_plasma")) {
+            if (path.contains(bad)) return false;
         }
         var shapes = def.getMatchingShapes();
         if (shapes.isEmpty()) return false;

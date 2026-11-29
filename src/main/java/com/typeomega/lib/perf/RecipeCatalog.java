@@ -311,10 +311,13 @@ public final class RecipeCatalog {
                         if (stepB.machine.equals(defA)) continue;
                         ItemStack inB = stepB.spec.itemInputs.get(0);
                         if (outA.getCount() < inB.getCount()) continue;
-                        // EN: Require step A's throughput to meet/exceed step B so chained buffers stay full.
-                        // PT: Exige que o fluxo da etapa A >= etapa B para não esvaziar os buffers da cadeia.
-                        // ZH: 要求上游产出速率不低于下游消耗速率，保证串联产线不缺料。
-                        if (specA.recipe.duration * inB.getCount() > stepB.spec.recipe.duration * outA.getCount()) {
+                        // EN: Require step A to run >= 2x faster than step B at equal voltage tier so buffers stay
+                        // full.
+                        // PT: Exige que a etapa A seja >= 2x mais rápida que B no mesmo tier para manter os buffers
+                        // cheios.
+                        // ZH: 要求上游在同等电压下至少比下游快 2 倍，保证串联产线不缺料。
+                        if (specA.recipe.duration * inB.getCount() * 2L >
+                                (long) stepB.spec.recipe.duration * outA.getCount()) {
                             continue;
                         }
                         // Try extending to a 3-step chain if possible.
