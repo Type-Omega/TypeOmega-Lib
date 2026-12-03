@@ -58,6 +58,11 @@ public final class TooltipPaging {
         NAMESPACES.add(namespace);
     }
 
+    /** True when {@code namespace} opted in to paged tooltips. */
+    public static boolean enabled(String namespace) {
+        return NAMESPACES.contains(namespace);
+    }
+
     /** Called once from the lib constructor on the client only. */
     public static void init() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(TooltipPaging::registerKey);
