@@ -10,6 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
+import com.typeomega.lib.guide.GuideOmega;
 import com.typeomega.lib.lang.TrLanguageProvider;
 import com.typeomega.lib.module.ModuleRegistry;
 import com.typeomega.lib.perf.BenchCommand;
@@ -34,6 +35,7 @@ public final class TypeOmegaLib {
 
     public TypeOmegaLib() {
         MultiblockTooltip.init();
+        GuideOmega.init();
         UiTexts.init();
         HudTexts.init();
         if (FMLEnvironment.dist == Dist.CLIENT) {
