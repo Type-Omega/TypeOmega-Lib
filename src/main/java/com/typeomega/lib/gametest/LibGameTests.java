@@ -13,6 +13,7 @@ import com.typeomega.lib.lang.Tr;
 import com.typeomega.lib.test.Sweeps;
 import com.typeomega.lib.tooltip.MultiblockTooltip;
 import com.typeomega.lib.tooltip.StructureInfo;
+import com.typeomega.lib.tooltip.TooltipArg;
 import com.typeomega.lib.tooltip.structure.GtceuPatterns;
 
 /** Checks the library against itself and against GTCEu's own content. */
@@ -46,6 +47,16 @@ public final class LibGameTests {
             rejected = true;
         }
         h.assertTrue(rejected, "a key was redeclared with different text");
+        h.succeed();
+    }
+
+    @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
+    public static void tooltipColourCodeCarriesIconsAndColours(GameTestHelper h) {
+        h.assertTrue(TooltipArg.parallels(64).getString().equals("⇄ 64"),
+                "parallels: " + TooltipArg.parallels(64).getString());
+        h.assertTrue(TooltipArg.heat("4500 K").getStyle().getColor().getValue() == 0xFF5555, "heat is red");
+        h.assertTrue(TooltipArg.eu(1024).getString().equals("⚡ 1,024"), "EU keeps thousands separators");
+        h.assertTrue(TooltipArg.mechanic("Budget").getStyle().isUnderlined(), "the mechanic is underlined");
         h.succeed();
     }
 

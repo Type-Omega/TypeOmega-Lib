@@ -75,6 +75,17 @@ public final class MultiblockTooltipBuilder {
         return add(text.component(args).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 
+    /** Numbered steps for a long mechanic (①, ②, …), each a grey line; colour keywords with {@link TooltipArg}. */
+    public MultiblockTooltipBuilder steps(Component... steps) {
+        for (int i = 0; i < steps.length; i++) {
+            add(Component.literal(STEP_MARKS.charAt(Math.min(i, STEP_MARKS.length() - 1)) + " ")
+                    .withStyle(ChatFormatting.WHITE).append(steps[i].copy().withStyle(ChatFormatting.GRAY)));
+        }
+        return this;
+    }
+
+    private static final String STEP_MARKS = "①②③④⑤⑥⑦⑧⑨⑩";
+
     public MultiblockTooltipBuilder separator() {
         return add(Component.literal(SEPARATOR).withStyle(ChatFormatting.DARK_GRAY));
     }

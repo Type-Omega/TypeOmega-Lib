@@ -37,6 +37,66 @@ public final class TooltipArg {
         return styled(value, ChatFormatting.BOLD);
     }
 
+    // EN: D-474 colour code, after the new GTNH tooltips but with our own icons; change a colour here and every
+    // tooltip in the pack follows.
+    // PT: Código de cores da D-474, inspirado nas tooltips novas do GTNH com ícones nossos; mudar uma cor aqui muda
+    // todas as tooltips do pack.
+    // ZH: D-474 颜色规范，参考 GTNH 新版提示框但使用我们自己的图标；在此修改颜色即可改变整合包内所有提示框。
+
+    /** Parallels (gold, with ⇄). */
+    public static MutableComponent parallels(Object value) {
+        return icon("⇄ ", value, ChatFormatting.GOLD);
+    }
+
+    /** Speed or duration multiplier (aqua-blue, with »). */
+    public static MutableComponent speed(Object value) {
+        return icon("» ", value, ChatFormatting.DARK_AQUA);
+    }
+
+    /** EU, amperage or voltage (aqua, with ⚡). */
+    public static MutableComponent eu(Object value) {
+        return icon("⚡ ", value, ChatFormatting.AQUA);
+    }
+
+    /** Heat or temperature (red, with ♨). */
+    public static MutableComponent heat(Object value) {
+        return icon("♨ ", value, ChatFormatting.RED);
+    }
+
+    /** Time (yellow, with ⌛). */
+    public static MutableComponent time(Object value) {
+        return icon("⌛ ", value, ChatFormatting.YELLOW);
+    }
+
+    /** A fluid (blue, with ≈). */
+    public static MutableComponent fluid(Object value) {
+        return icon("≈ ", value, ChatFormatting.BLUE);
+    }
+
+    /** A bonus (green, with ▲). */
+    public static MutableComponent bonus(Object value) {
+        return icon("▲ ", value, ChatFormatting.GREEN);
+    }
+
+    /** A drawback (dark red, with ▼). */
+    public static MutableComponent malus(Object value) {
+        return icon("▼ ", value, ChatFormatting.DARK_RED);
+    }
+
+    /** The machine's unique mechanic the first time it is named (pink, underlined). */
+    public static MutableComponent mechanic(Object value) {
+        return styled(value, ChatFormatting.LIGHT_PURPLE, ChatFormatting.UNDERLINE);
+    }
+
+    /** A Kardashev or Barrow tag, such as "Barrow BV-" (dark purple). */
+    public static MutableComponent scale(Object value) {
+        return styled(value, ChatFormatting.DARK_PURPLE);
+    }
+
+    private static MutableComponent icon(String icon, Object value, ChatFormatting colour) {
+        return Component.literal(icon).append(component(value)).withStyle(colour);
+    }
+
     public static MutableComponent styled(Object value, ChatFormatting... style) {
         return component(value).withStyle(style);
     }
