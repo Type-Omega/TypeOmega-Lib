@@ -43,44 +43,44 @@ public final class TooltipArg {
     // todas as tooltips do pack.
     // ZH: D-474 颜色规范，参考 GTNH 新版提示框但使用我们自己的图标；在此修改颜色即可改变整合包内所有提示框。
 
-    /** Parallels (gold, with ⇄). */
+    /** Parallels (gold). */
     public static MutableComponent parallels(Object value) {
-        return icon("⇄ ", value, ChatFormatting.GOLD);
+        return icon(TooltipIcon.PARALLELS, value, ChatFormatting.GOLD);
     }
 
-    /** Speed or duration multiplier (aqua-blue, with »). */
+    /** Speed or duration multiplier (dark aqua). */
     public static MutableComponent speed(Object value) {
-        return icon("» ", value, ChatFormatting.DARK_AQUA);
+        return icon(TooltipIcon.SPEED, value, ChatFormatting.DARK_AQUA);
     }
 
-    /** EU, amperage or voltage (aqua, with ⚡). */
+    /** EU, amperage or voltage (aqua). */
     public static MutableComponent eu(Object value) {
-        return icon("⚡ ", value, ChatFormatting.AQUA);
+        return icon(TooltipIcon.EU, value, ChatFormatting.AQUA);
     }
 
-    /** Heat or temperature (red, with ♨). */
+    /** Heat or temperature (red). */
     public static MutableComponent heat(Object value) {
-        return icon("♨ ", value, ChatFormatting.RED);
+        return icon(TooltipIcon.HEAT, value, ChatFormatting.RED);
     }
 
-    /** Time (yellow, with ⌛). */
+    /** Time (yellow). */
     public static MutableComponent time(Object value) {
-        return icon("⌛ ", value, ChatFormatting.YELLOW);
+        return icon(TooltipIcon.TIME, value, ChatFormatting.YELLOW);
     }
 
-    /** A fluid (blue, with ≈). */
+    /** A fluid (blue). */
     public static MutableComponent fluid(Object value) {
-        return icon("≈ ", value, ChatFormatting.BLUE);
+        return icon(TooltipIcon.FLUID, value, ChatFormatting.BLUE);
     }
 
-    /** A bonus (green, with ▲). */
+    /** A bonus (green). */
     public static MutableComponent bonus(Object value) {
-        return icon("▲ ", value, ChatFormatting.GREEN);
+        return icon(TooltipIcon.BONUS, value, ChatFormatting.GREEN);
     }
 
-    /** A drawback (dark red, with ▼). */
+    /** A drawback (dark red). */
     public static MutableComponent malus(Object value) {
-        return icon("▼ ", value, ChatFormatting.DARK_RED);
+        return icon(TooltipIcon.MALUS, value, ChatFormatting.DARK_RED);
     }
 
     /** The machine's unique mechanic the first time it is named (pink, underlined). */
@@ -93,8 +93,30 @@ public final class TooltipArg {
         return styled(value, ChatFormatting.DARK_PURPLE);
     }
 
-    private static MutableComponent icon(String icon, Object value, ChatFormatting colour) {
-        return Component.literal(icon).append(component(value)).withStyle(colour);
+    /** Overclock (yellow star). */
+    public static MutableComponent overclock(Object value) {
+        return icon(TooltipIcon.OVERCLOCK, value, ChatFormatting.YELLOW);
+    }
+
+    /** Perfect overclock (green filled star). */
+    public static MutableComponent perfectOverclock(Object value) {
+        return icon(TooltipIcon.PERFECT_OVERCLOCK, value, ChatFormatting.GREEN);
+    }
+
+    /** An item or fluid of the process (white with a box, or the fluid's own colour with a flask). */
+    public static MutableComponent item(Object value) {
+        return icon(TooltipIcon.ITEM, value, ChatFormatting.WHITE);
+    }
+
+    /** A fluid tinted with its own colour (0xRRGGBB), like GTNH's coloured flasks. */
+    public static MutableComponent fluid(Object value, int rgb) {
+        return Component.empty().append(TooltipIcon.FLUID.glyph()).append(component(value))
+                .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(rgb));
+    }
+
+    /** Icon then value, both in {@code colour}. */
+    public static MutableComponent icon(TooltipIcon icon, Object value, ChatFormatting colour) {
+        return Component.empty().append(icon.glyph()).append(component(value)).withStyle(colour);
     }
 
     public static MutableComponent styled(Object value, ChatFormatting... style) {
