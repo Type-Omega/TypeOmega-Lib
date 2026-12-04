@@ -11,7 +11,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.fml.loading.FMLLoader;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -28,8 +27,7 @@ import java.util.List;
 /** Client-only VBO builder and renderer for {@link SceneMeshCache}. */
 final class SceneMeshRenderer {
 
-    private static final boolean DEV_TIMING_ENABLED = !FMLLoader.isProduction() &&
-            Boolean.getBoolean("typeomegalib.guide.sceneTiming");
+    private static final boolean DEV_TIMING_ENABLED = Boolean.getBoolean("typeomegalib.guide.sceneTiming");
     private static final int BUFFER_SIZE_BYTES = 262144;
     private static final long DRAW_LOG_INTERVAL_FRAMES = 120L;
 

@@ -40,13 +40,15 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
     // PT: Cacheia o GuidebookLevel preenchido por máquina para que megaestruturas de ~3000 blocos sejam montadas uma
     // vez.
     // ZH: 按机器缓存已填充的 GuidebookLevel，使约 3000 方块的巨型结构只需构建一次。
-    // EN: GuideME redraws every block of a scene each frame (no mesh cache): past ~1200 visible blocks the guide
-    // stalls, so big shapes open on one layer and the whole view keeps only the blocks that can be seen.
-    // PT: O GuideME redesenha todos os blocos da cena a cada quadro (sem cache de malha): acima de ~1200 blocos
-    // visíveis o guia trava, então formas grandes abrem numa camada e a vista inteira guarda só os blocos visíveis.
-    // ZH: GuideME 每帧重绘场景中的所有方块（无网格缓存）：可见方块超过约 1200 时指南会卡顿，因此大型结构默认显示单层，
-    // 完整视图只保留可见方块。
-    static final int WHOLE_SCENE_LIMIT = Integer.getInteger("typeomegalib.guide.wholeLimit", 1200);
+    // EN: Scenes draw from cached meshes (SceneMeshCache): the whole Star Lifter (~24,600 blocks) draws in ~9 ms
+    // even on a software renderer, so shapes open whole; the layer start stays as a safety valve
+    // (-Dtypeomegalib.guide.wholeLimit=<visible blocks>).
+    // PT: As cenas desenham de malhas em cache (SceneMeshCache): a Star Lifter inteira (~24.600 blocos) desenha em
+    // ~9 ms até em renderizador por software, então as formas abrem inteiras; abrir numa camada fica como válvula
+    // de segurança (-Dtypeomegalib.guide.wholeLimit=<blocos visíveis>).
+    // ZH: 场景从缓存网格（SceneMeshCache）绘制：整座 Star Lifter（约 24600 方块）即使在软件渲染下也只需约 9 毫秒，
+    // 因此结构默认完整显示；按层打开保留为安全阀（-Dtypeomegalib.guide.wholeLimit=<可见方块数>）。
+    static final int WHOLE_SCENE_LIMIT = Integer.getInteger("typeomegalib.guide.wholeLimit", 100_000);
 
     private static final Map<ResourceLocation, CachedShape> SHAPE_CACHE = new ConcurrentHashMap<>();
 
