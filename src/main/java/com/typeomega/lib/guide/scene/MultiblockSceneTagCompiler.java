@@ -92,6 +92,11 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
         parent.append(container);
     }
 
+    /** The cached shape of a multiblock (built once, shared with the guide), or an empty one. Client only. */
+    public static CachedShape shape(ResourceLocation machineId) {
+        return SHAPE_CACHE.computeIfAbsent(machineId, MultiblockSceneTagCompiler::extractShape);
+    }
+
     private static CachedShape extractShape(ResourceLocation machineId) {
         MachineDefinition def = GTRegistries.MACHINES.get(machineId);
         if (!(def instanceof MultiblockMachineDefinition mbDef)) {
