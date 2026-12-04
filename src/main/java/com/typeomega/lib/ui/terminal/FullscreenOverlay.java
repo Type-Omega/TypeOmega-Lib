@@ -40,6 +40,14 @@ public class FullscreenOverlay extends Widget {
         return this;
     }
 
+    private SceneOverlay scene;
+
+    /** Drawn in 3D inside the structure, such as the real render of the star a megastructure holds. */
+    public FullscreenOverlay scene(SceneOverlay overlay) {
+        this.scene = overlay;
+        return this;
+    }
+
     private float yaw = 30, pitch = 22, zoom = 1;
     private long lastDrag;
 
@@ -102,7 +110,7 @@ public class FullscreenOverlay extends Widget {
             g.pose().pushPose();
             g.pose().translate(0, 0, 610);
             StructureViewRenderer.draw(g, machine, nav.isEmpty() ? 8 : 136, 44, sw - cardW - (nav.isEmpty() ? 24 : 152),
-                    sh - 70, yaw, pitch, zoom, centre);
+                    sh - 70, yaw, pitch, zoom, centre, scene);
             g.pose().popPose();
         }
         g.pose().pushPose();
