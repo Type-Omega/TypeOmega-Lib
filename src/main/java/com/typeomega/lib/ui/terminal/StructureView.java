@@ -26,6 +26,21 @@ public class StructureView extends Widget {
         return this;
     }
 
+    private SceneOverlay scene;
+    private java.util.function.BooleanSupplier hidden = () -> false;
+
+    /** Drawn in 3D inside the structure, such as the real render of the star a megastructure holds. */
+    public StructureView scene(SceneOverlay overlay) {
+        this.scene = overlay;
+        return this;
+    }
+
+    /** Skips drawing while this is true (the full-screen view over it draws the same structure). */
+    public StructureView hiddenWhen(java.util.function.BooleanSupplier condition) {
+        this.hidden = condition;
+        return this;
+    }
+
     private long lastDrag;
 
     public StructureView(int x, int y, int w, int h, ResourceLocation machine) {
@@ -37,7 +52,7 @@ public class StructureView extends Widget {
     @OnlyIn(Dist.CLIENT)
     public void drawInBackground(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
         super.drawInBackground(g, mouseX, mouseY, partialTicks);
-        if (!GuideOmega.isGuideMeLoaded()) return;
+        if (!GuideOmega.isGuideMeLoaded() || hidden.getAsBoolean()) return;
         // EN: Turns by itself until the player drags it, and starts again five seconds after the last drag.
         // PT: Gira sozinha até o jogador arrastar, e volta a girar cinco segundos depois do último arrasto.
         // ZH: 在玩家拖动前自动旋转，最后一次拖动五秒后恢复旋转。
@@ -47,7 +62,7 @@ public class StructureView extends Widget {
         }
         var p = getPosition();
         var s = getSize();
-        StructureViewRenderer.draw(g, machine, p.x, p.y, s.width, s.height, yaw, pitch, zoom, centre);
+        StructureViewRenderer.draw(g, machine, p.x, p.y, s.width, s.height, yaw, pitch, zoom, centre, scene);
     }
 
     @Override

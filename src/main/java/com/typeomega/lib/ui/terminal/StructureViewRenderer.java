@@ -21,12 +21,15 @@ final class StructureViewRenderer {
 
     static void draw(GuiGraphics g, ResourceLocation machine, int x, int y, int w, int h, float yaw, float pitch,
                      float zoom) {
-        draw(g, machine, x, y, w, h, yaw, pitch, zoom, null);
+        draw(g, machine, x, y, w, h, yaw, pitch, zoom, null, null);
     }
 
-    /** Same, then {@code centre} drawn flat over the middle of the structure, sized by the zoom. */
+    /**
+     * Same, then {@code scene} drawn in 3D inside the structure (against its depth), then {@code centre} drawn flat
+     * over the middle, sized by the zoom.
+     */
     static void draw(GuiGraphics g, ResourceLocation machine, int x, int y, int w, int h, float yaw, float pitch,
-                     float zoom, com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre) {
+                     float zoom, com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre, SceneOverlay scene) {
         MultiblockLayerControl.CachedShape shape = MultiblockSceneTagCompiler.shape(machine);
         if (shape.entries().isEmpty()) return;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
@@ -70,6 +73,10 @@ final class StructureViewRenderer {
         Lighting.setupFor3DItems();
         try {
             SceneMeshCache.renderIfRegistered(shape.fullLevel());
+            if (scene != null) {
+                scene.render(new org.joml.Matrix4f(RenderSystem.getModelViewMatrix()),
+                        new org.joml.Matrix4f(RenderSystem.getProjectionMatrix()), shape.controller());
+            }
         } finally {
             stack.popPose();
             RenderSystem.applyModelViewMatrix();

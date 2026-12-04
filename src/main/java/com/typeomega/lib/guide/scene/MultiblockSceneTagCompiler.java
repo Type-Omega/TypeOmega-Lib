@@ -79,6 +79,7 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
 
         GuidebookScene scene = new GuidebookScene(cached.fullLevel(), new CameraSettings());
         scene.centerScene();
+        fitZoom(scene, el.getAttributeString("zoom", null));
 
         LytGuidebookScene lytScene = new LytGuidebookScene(compiler.getExtensions());
         lytScene.setScene(scene);
@@ -90,6 +91,33 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
         container.append(layers);
         container.append(lytScene);
         parent.append(container);
+    }
+
+    // EN: Largest size (GUI pixels) a scene opens at; GuideME opens at zoom 1, which made megastructures far wider
+    // than the page.
+    // PT: Maior tamanho (pixels de GUI) com que uma cena abre; o GuideME abre no zoom 1, o que deixava as
+    // megaestruturas muito mais largas que a página.
+    // ZH: 场景打开时的最大尺寸（GUI 像素）；GuideME 默认以缩放 1 打开，使巨型结构远宽于页面。
+    private static final float FIT_WIDTH = 260, FIT_HEIGHT = 200;
+
+    /** Opens the scene small enough to fit the page; a {@code zoom} attribute overrides it. */
+    private static void fitZoom(GuidebookScene scene, String attr) {
+        var camera = scene.getCameraSettings();
+        if (attr != null) {
+            try {
+                camera.setZoom(Float.parseFloat(attr));
+                scene.centerScene();
+                return;
+            } catch (NumberFormatException ignored) {}
+        }
+        var b = scene.getScreenBounds();
+        float w = b.z() - b.x(), h = b.w() - b.y();
+        if (!(w > 0 && h > 0)) return;
+        float fit = Math.min(FIT_WIDTH / w, FIT_HEIGHT / h);
+        if (fit < 1) {
+            camera.setZoom(camera.getZoom() * fit);
+            scene.centerScene();
+        }
     }
 
     /** The cached shape of a multiblock (built once, shared with the guide), or an empty one. Client only. */

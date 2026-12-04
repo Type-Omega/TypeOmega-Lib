@@ -156,10 +156,23 @@ public final class OmegaTerminal {
     /** A page with the structure in 3D filling it, turning slowly (drag to turn, scroll to zoom). */
     public WidgetGroup structurePage(net.minecraft.resources.ResourceLocation machine,
                                      com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre) {
+        return structurePage(machine, centre, null);
+    }
+
+    /** Same, with {@code scene} drawn in 3D inside the structure (the real render of a star, say). */
+    public WidgetGroup structurePage(net.minecraft.resources.ResourceLocation machine,
+                                     com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre, SceneOverlay scene) {
         var page = new WidgetGroup(0, 0, pageWidth(), pageHeight());
         page.addWidget(panel(0, 0, pageWidth(), pageHeight()));
-        page.addWidget(new StructureView(2, 2, pageWidth() - 4, pageHeight() - 4, machine).centre(centre));
-        if (overlay != null) overlay.centre(centre);
+        var full = overlay;
+        // EN: The small view stops drawing while the full-screen one covers it: both drew the whole structure
+        // every frame.
+        // PT: A vista pequena para de desenhar enquanto a tela cheia a cobre: as duas desenhavam a estrutura
+        // inteira a cada quadro.
+        // ZH: 全屏视图覆盖时小视图停止绘制：此前两者每帧都绘制整个结构。
+        page.addWidget(new StructureView(2, 2, pageWidth() - 4, pageHeight() - 4, machine).centre(centre)
+                .scene(scene).hiddenWhen(() -> full != null && full.shown()));
+        if (overlay != null) overlay.centre(centre).scene(scene);
         return page;
     }
 
