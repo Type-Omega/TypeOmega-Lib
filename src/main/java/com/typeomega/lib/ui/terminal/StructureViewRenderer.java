@@ -2,22 +2,54 @@ package com.typeomega.lib.ui.terminal;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import com.typeomega.lib.guide.scene.MultiblockLayerControl;
 import com.typeomega.lib.guide.scene.MultiblockSceneTagCompiler;
 import com.typeomega.lib.guide.scene.SceneMeshCache;
+import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /**
  * Client side of {@link StructureView}; touches GuideME classes, so it loads only when GuideME is present.
  */
 final class StructureViewRenderer {
 
+    private static TextureTarget target;
+
     private StructureViewRenderer() {}
+
+    /** Pastes the 3D view's target over (x, y, w, h); the target's rows run bottom-up. */
+    private static void blit(GuiGraphics g, int x, int y, int w, int h) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, target.getColorTextureId());
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.disableDepthTest();
+        var m = g.pose().last().pose();
+        var buf = Tesselator.getInstance().getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buf.vertex(m, x, y + h, 0).uv(0, 0).endVertex();
+        buf.vertex(m, x + w, y + h, 0).uv(1, 0).endVertex();
+        buf.vertex(m, x + w, y, 0).uv(1, 1).endVertex();
+        buf.vertex(m, x, y, 0).uv(0, 1).endVertex();
+        BufferUploader.drawWithShader(buf.end());
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
 
     static void draw(GuiGraphics g, ResourceLocation machine, int x, int y, int w, int h, float yaw, float pitch,
                      float zoom) {
@@ -52,44 +84,72 @@ final class StructureViewRenderer {
         // ZH: 按最长边适配（包围球会使结构显得过小）；0.62 保证旋转时角落仍在视野内。
         float radius = Math.max(dx, Math.max(dy, dz)) * 0.62f;
         float scale = Math.min(w, h) / (2f * radius) * zoom;
-
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(x + w / 2f, y + h / 2f, 400);
-        pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(pitch));
-        pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.translate(-cx, -cy, -cz);
-        g.enableScissor(x, y, x + w, y + h);
-        // EN: Depth is cleared so the structure sorts itself; the GUI drawn after it does not test against it.
-        // PT: A profundidade é limpa para a estrutura se ordenar sozinha; a GUI desenhada depois não testa contra ela.
-        // ZH: 清除深度以便结构自身正确排序；之后绘制的 GUI 不与其做深度测试。
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.enableDepthTest();
+        var mc = Minecraft.getInstance();
+        int gs = (int) Math.max(1, Math.round(mc.getWindow().getGuiScale()));
+        int tw = Math.max(1, w * gs), th = Math.max(1, h * gs);
+        // EN: The 3D view is drawn into its own target with a depth buffer, then pasted into the screen. Screens can
+        // be drawn into a buffer without depth (Modern UI, LDLib foreground), where blocks and effects were drawn in
+        // call order: the star came out over its hull and back blocks over front ones in the full-screen view.
+        // PT: A vista 3D é desenhada num alvo próprio com profundidade e depois colada na tela. Telas podem ser
+        // desenhadas num buffer sem profundidade (Modern UI, foreground do LDLib), onde blocos e efeitos saíam na
+        // ordem das chamadas: a estrela por cima do casco e blocos de trás por cima dos da frente na tela cheia.
+        // ZH: 3D 视图先绘制到带深度缓冲的独立渲染目标，再贴到界面上。界面可能绘制在无深度的缓冲中（Modern UI、LDLib 前景层），导致方块与特效按调用顺序叠加：恒星盖在外壳上方，全屏时后方方块覆盖前方方块。
+        if (target == null || target.width != tw || target.height != th) {
+            if (target != null) target.destroyBuffers();
+            target = new TextureTarget(tw, th, true, Minecraft.ON_OSX);
+            target.setClearColor(0, 0, 0, 0);
+        }
+        int prevFbo = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        int[] vp = new int[4];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
+        var oldProj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        var oldSort = RenderSystem.getVertexSorting();
+        target.clear(Minecraft.ON_OSX);
+        target.bindWrite(true);
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, -20000, 20000),
+                VertexSorting.ORTHOGRAPHIC_Z);
         var stack = RenderSystem.getModelViewStack();
         stack.pushPose();
-        stack.mulPoseMatrix(pose.last().pose());
+        stack.setIdentity();
+        stack.translate(w / 2f, h / 2f, 0);
+        stack.scale(scale, -scale, scale);
+        stack.mulPose(Axis.XP.rotationDegrees(pitch));
+        stack.mulPose(Axis.YP.rotationDegrees(yaw));
+        stack.translate(-cx, -cy, -cz);
         RenderSystem.applyModelViewMatrix();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
         Lighting.setupFor3DItems();
         try {
             SceneMeshCache.renderIfRegistered(shape.fullLevel());
             if (scene != null) {
-                scene.render(new org.joml.Matrix4f(RenderSystem.getModelViewMatrix()),
-                        new org.joml.Matrix4f(RenderSystem.getProjectionMatrix()), shape.controller());
+                // EN: Effects add light but write no alpha: the glow over the empty background stays see-through
+                // and is added onto the screen when pasted (premultiplied), instead of a dark disc.
+                // PT: Efeitos somam luz mas não escrevem alfa: o brilho sobre o fundo vazio continua transparente e
+                // é somado à tela ao colar (pré-multiplicado), em vez de um disco escuro.
+                // ZH: 特效只叠加光照、不写入 alpha：空背景上的辉光保持透明，粘贴时以预乘方式叠加到界面上，而不是形成暗色圆盘。
+                RenderSystem.colorMask(true, true, true, false);
+                try {
+                    scene.render(new Matrix4f(RenderSystem.getModelViewMatrix()),
+                            new Matrix4f(RenderSystem.getProjectionMatrix()), shape.controller());
+                } finally {
+                    RenderSystem.colorMask(true, true, true, true);
+                }
             }
         } finally {
             stack.popPose();
             RenderSystem.applyModelViewMatrix();
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            pose.popPose();
-            if (centre != null) {
-                int size = (int) (Math.min(w, h) * 0.22f * zoom);
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 450);
-                centre.draw(g, 0, 0, x + w / 2f - size / 2f, y + h / 2f - size / 2f, size, size);
-                g.pose().popPose();
-            }
-            g.disableScissor();
+            RenderSystem.setProjectionMatrix(oldProj, oldSort);
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
+            GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
+        }
+        blit(g, x, y, w, h);
+        if (centre != null) {
+            int size = (int) (Math.min(w, h) * 0.22f * zoom);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 450);
+            centre.draw(g, 0, 0, x + w / 2f - size / 2f, y + h / 2f - size / 2f, size, size);
+            g.pose().popPose();
         }
     }
 }
