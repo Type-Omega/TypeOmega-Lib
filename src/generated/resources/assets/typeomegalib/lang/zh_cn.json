@@ -14,6 +14,8 @@
   "typeomegalib.key.open_guide": "按住 [G] 打开指南",
   "typeomegalib.key.tooltip_page": "下一页提示",
   "typeomegalib.module.auxiliary": "- 辅助模块：✔",
+  "typeomegalib.terminal.brand": "OmegaCorp",
+  "typeomegalib.terminal.era": "%s 型",
   "typeomegalib.tooltip.hatch.laser": "激光仓",
   "typeomegalib.tooltip.hatch.multi_amp": "多安",
   "typeomegalib.tooltip.hatch.wireless": "无线仓",

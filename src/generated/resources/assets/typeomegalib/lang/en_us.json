@@ -14,6 +14,8 @@
   "typeomegalib.key.open_guide": "Hold [G] to Open Guide",
   "typeomegalib.key.tooltip_page": "Next tooltip page",
   "typeomegalib.module.auxiliary": "- Auxiliary Module: ✔",
+  "typeomegalib.terminal.brand": "OmegaCorp",
+  "typeomegalib.terminal.era": "Type %s",
   "typeomegalib.tooltip.hatch.laser": "Laser Hatches",
   "typeomegalib.tooltip.hatch.multi_amp": "Multi-Amp",
   "typeomegalib.tooltip.hatch.wireless": "Wireless Hatches",

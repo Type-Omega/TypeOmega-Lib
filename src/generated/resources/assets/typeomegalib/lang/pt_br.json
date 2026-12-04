@@ -14,6 +14,8 @@
   "typeomegalib.key.open_guide": "Segure [G] para Abrir Guia",
   "typeomegalib.key.tooltip_page": "Próxima página da tooltip",
   "typeomegalib.module.auxiliary": "- Módulo auxiliar: ✔",
+  "typeomegalib.terminal.brand": "OmegaCorp",
+  "typeomegalib.terminal.era": "Tipo %s",
   "typeomegalib.tooltip.hatch.laser": "Escotilhas Laser",
   "typeomegalib.tooltip.hatch.multi_amp": "Multi-Amp",
   "typeomegalib.tooltip.hatch.wireless": "Escotilhas sem Fio",

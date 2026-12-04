@@ -51,6 +51,28 @@ public final class LibGameTests {
     }
 
     @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
+    public static void omegaTerminalBuildsOnTheServerWithOneAccentPerEra(GameTestHelper h) {
+        var eras = com.typeomega.lib.ui.terminal.TerminalEra.values();
+        java.util.Set<Integer> accents = new java.util.HashSet<>();
+        for (var era : eras) {
+            accents.add(era.accent);
+            h.assertTrue(era.theme().accent() == era.accent, "the theme follows the era accent: " + era);
+        }
+        h.assertTrue(accents.size() == eras.length, "every era has its own accent");
+        var t = new com.typeomega.lib.ui.terminal.OmegaTerminal(384, 240,
+                com.typeomega.lib.ui.terminal.TerminalEra.TYPE_II);
+        t.header(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR),
+                Component.literal("Test"), Component.literal("Stellar"), () -> "OK", "OC-II-TST");
+        var page = new com.lowdragmc.lowdraglib.gui.widget.WidgetGroup();
+        page.addWidget(t.bigButton(com.typeomega.lib.ui.terminal.TerminalIcon.FULLSCREEN, Component.literal("Go"),
+                0, 0, 100, 22, c -> {}));
+        t.tab(com.typeomega.lib.ui.terminal.TerminalIcon.OPERATION, Component.literal("Operation"), page);
+        h.assertTrue(t.pageWidth() > 200 && t.pageHeight() > 150, "the page keeps most of the window");
+        h.assertTrue(t.build().widgets.size() > 5, "header, rail and pages are built");
+        h.succeed();
+    }
+
+    @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
     public static void tooltipColourCodeCarriesIconsAndColours(GameTestHelper h) {
         String parallel = String.valueOf((char) (0xE000 + com.typeomega.lib.tooltip.TooltipIcon.PARALLELS.ordinal()));
         var parallels = TooltipArg.parallels(64);
