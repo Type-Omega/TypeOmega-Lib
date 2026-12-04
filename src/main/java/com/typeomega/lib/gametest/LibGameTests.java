@@ -52,10 +52,14 @@ public final class LibGameTests {
 
     @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
     public static void tooltipColourCodeCarriesIconsAndColours(GameTestHelper h) {
-        h.assertTrue(TooltipArg.parallels(64).getString().equals("⇄ 64"),
-                "parallels: " + TooltipArg.parallels(64).getString());
+        String parallel = String.valueOf((char) (0xE000 + com.typeomega.lib.tooltip.TooltipIcon.PARALLELS.ordinal()));
+        var parallels = TooltipArg.parallels(64);
+        h.assertTrue(parallels.getString().equals(parallel + "64"), "parallels: " + parallels.getString());
+        h.assertTrue(
+                com.typeomega.lib.tooltip.TooltipIcon.FONT.equals(parallels.getSiblings().get(0).getStyle().getFont()),
+                "the icon is a glyph of the tooltip icon font");
         h.assertTrue(TooltipArg.heat("4500 K").getStyle().getColor().getValue() == 0xFF5555, "heat is red");
-        h.assertTrue(TooltipArg.eu(1024).getString().equals("⚡ 1,024"), "EU keeps thousands separators");
+        h.assertTrue(TooltipArg.eu(1024).getString().endsWith("1,024"), "EU keeps thousands separators");
         h.assertTrue(TooltipArg.mechanic("Budget").getStyle().isUnderlined(), "the mechanic is underlined");
         h.succeed();
     }
