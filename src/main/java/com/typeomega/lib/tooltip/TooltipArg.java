@@ -110,13 +110,13 @@ public final class TooltipArg {
 
     /** A fluid tinted with its own colour (0xRRGGBB), like GTNH's coloured flasks. */
     public static MutableComponent fluid(Object value, int rgb) {
-        return Component.empty().append(TooltipIcon.FLUID.glyph()).append(component(value))
-                .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(rgb));
+        return Component.empty().append(TooltipIcon.FLUID_TINT.tinted(rgb))
+                .append(component(value).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(rgb)));
     }
 
-    /** Icon then value, both in {@code colour}. */
+    /** Icon in its own colours, then the value in {@code colour}. */
     public static MutableComponent icon(TooltipIcon icon, Object value, ChatFormatting colour) {
-        return Component.empty().append(icon.glyph()).append(component(value)).withStyle(colour);
+        return Component.empty().append(icon.glyph()).append(component(value).withStyle(colour));
     }
 
     public static MutableComponent styled(Object value, ChatFormatting... style) {

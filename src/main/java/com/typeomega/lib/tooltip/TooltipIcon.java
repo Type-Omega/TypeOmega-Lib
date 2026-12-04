@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Pixel icons of the tooltip colour code (D-474), drawn as glyphs of the {@code typeomegalib:tooltip_icons} bitmap
- * font ({@code tools/tooltip_icons.py}): they show in any tooltip, chat line or EMI list and take the colour of the
- * text around them. The order here is the order of the glyphs in the font.
+ * Icons of the tooltip colour code (D-474), drawn as 32x32 coloured glyphs of the {@code typeomegalib:tooltip_icons}
+ * bitmap font ({@code tools/tooltip_icons.py}) shown 8 pixels tall: they show in any tooltip, chat line or EMI list.
+ * The order here is the order of the glyphs in the font.
  */
 public enum TooltipIcon {
 
@@ -27,12 +27,20 @@ public enum TooltipIcon {
     ITEM,
     POLLUTION,
     GUIDE,
-    WARNING;
+    WARNING,
+    /** Flask with a white liquid, tinted with a fluid's own colour. */
+    FLUID_TINT;
 
     public static final ResourceLocation FONT = new ResourceLocation("typeomegalib", "tooltip_icons");
 
-    /** The glyph alone, uncoloured: it takes the colour of the component it is appended to. */
+    /** The glyph in white, so it keeps its own colours whatever the text around it. */
     public MutableComponent glyph() {
-        return Component.literal(String.valueOf((char) (0xE000 + ordinal()))).withStyle(Style.EMPTY.withFont(FONT));
+        return tinted(0xFFFFFF);
+    }
+
+    /** The glyph multiplied by {@code rgb} (for {@link #FLUID_TINT}: the fluid's colour). */
+    public MutableComponent tinted(int rgb) {
+        return Component.literal(String.valueOf((char) (0xE000 + ordinal())))
+                .withStyle(Style.EMPTY.withFont(FONT).withColor(rgb));
     }
 }
