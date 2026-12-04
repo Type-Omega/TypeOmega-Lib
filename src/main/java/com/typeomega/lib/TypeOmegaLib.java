@@ -37,6 +37,8 @@ public final class TypeOmegaLib {
         MultiblockTooltip.init();
         GuideOmega.init();
         UiTexts.init();
+        com.typeomega.lib.ui.terminal.TerminalEra.init();
+        com.typeomega.lib.ui.terminal.OmegaTerminal.init();
         HudTexts.init();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             HudClient.init();
