@@ -17,6 +17,7 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.typeomega.lib.guide.latex.LatexTextureCache;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +37,13 @@ final class GuideClient {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(GuideClient::registerKey);
         MinecraftForge.EVENT_BUS.addListener(GuideClient::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(GuideClient::onKeyPressed);
+        MinecraftForge.EVENT_BUS.addListener(GuideClient::onScreenClosing);
+    }
+
+    private static void onScreenClosing(ScreenEvent.Closing event) {
+        if (event.getScreen().getClass().getName().startsWith("guideme.")) {
+            LatexTextureCache.clear();
+        }
     }
 
     private static void registerKey(RegisterKeyMappingsEvent event) {

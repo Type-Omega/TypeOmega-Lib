@@ -8,8 +8,10 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.typeomega.lib.TypeOmegaLib;
 import com.typeomega.lib.guide.GuideOmega;
+import com.typeomega.lib.guide.latex.LatexTagCompiler;
+import com.typeomega.lib.guide.latex.LytLatex;
 
-/** Verifies GuideOmega registration, linking, and safe fallback paths. */
+/** Verifies GuideOmega registration, linking, dedicated-server safety, and LaTeX fallback paths. */
 @PrefixGameTestTemplate(false)
 @GameTestHolder(TypeOmegaLib.MOD_ID)
 public final class GuideGameTests {
@@ -17,23 +19,19 @@ public final class GuideGameTests {
     private GuideGameTests() {}
 
     @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
-    public static void guideRegistrationAndLinkingWork(GameTestHelper h) {
+    public static void guideRegistrationAndLinkingWorkOnDedicatedServer(GameTestHelper h) {
         GuideOmega.register("typeomegalib_test");
         h.assertTrue(GuideOmega.getRegisteredMods().contains("typeomegalib_test"), "test mod guide is registered");
 
-        ResourceLocation machine = ResourceLocation.fromNamespaceAndPath("gtceu", "electric_blast_furnace");
-        ResourceLocation expectedPage = ResourceLocation.fromNamespaceAndPath("typeomegalib",
-                "electric_blast_furnace.md");
-        h.assertTrue(
-                GuideOmega.getLinkedPage(machine).map(expectedPage::equals).orElse(false),
-                "EBF is linked to its guide page");
+        ResourceLocation ebf = ResourceLocation.fromNamespaceAndPath("gtceu", "electric_blast_furnace");
+        h.assertTrue(GuideOmega.getLinkedPage(ebf).isEmpty(),
+                "lib does not claim gtceu:electric_blast_furnace in play");
 
-        ResourceLocation customMachine = ResourceLocation.fromNamespaceAndPath("typeomegalib_test", "test_machine");
-        ResourceLocation customPage = ResourceLocation.fromNamespaceAndPath("typeomegalib_test", "test_page.md");
-        GuideOmega.link(customMachine, customPage);
+        ResourceLocation ebfPage = ResourceLocation.fromNamespaceAndPath("typeomegalib", "electric_blast_furnace.md");
+        GuideOmega.link(ebf, ebfPage);
         h.assertTrue(
-                GuideOmega.getLinkedPage(customMachine).map(customPage::equals).orElse(false),
-                "custom machine link is stored");
+                GuideOmega.getLinkedPage(ebf).map(ebfPage::equals).orElse(false),
+                "linked machine resolves to its page");
         h.succeed();
     }
 
@@ -43,6 +41,21 @@ public final class GuideGameTests {
         GuideOmega.open(null, page);
         GuideOmega.open(null, null);
         h.assertTrue(GuideOmega.getLinkedPage(null).isEmpty(), "null machine id returns empty");
+        h.succeed();
+    }
+
+    @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
+    public static void latexTagRegisteredAndInvalidExpressionDoesNotThrow(GameTestHelper h) {
+        LatexTagCompiler compiler = new LatexTagCompiler();
+        h.assertTrue(compiler.getTagNames().contains(LatexTagCompiler.TAG_NAME), "Latex tag name is registered");
+
+        LytLatex broken = new LytLatex("\\invalid_latex_command_xyz", true);
+        broken.layout(null, 0, 0, 200);
+        h.assertTrue(broken.hasError(), "invalid LaTeX expression records error instead of throwing");
+
+        LytLatex valid = new LytLatex("\\eta = \\frac{P_{out}}{P_{in}}", true);
+        valid.layout(null, 0, 0, 200);
+        h.assertTrue(!valid.hasError(), "valid LaTeX expression lays out without error");
         h.succeed();
     }
 }

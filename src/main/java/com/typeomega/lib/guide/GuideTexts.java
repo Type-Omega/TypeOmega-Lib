@@ -26,6 +26,20 @@ public final class GuideTexts {
             "Máquina multibloco desconhecida: %s",
             "未知的多方块机器: %s");
 
+    public static final Tr LAYER_ALL = Tr.of("typeomegalib.guide.scene.layer_all", "All", "Todas", "全部");
+
+    public static final Tr LAYER_CURRENT = Tr.of(
+            "typeomegalib.guide.scene.layer_current",
+            "Layer: %d / %d",
+            "Camada: %d / %d",
+            "层: %d / %d");
+
+    public static final Tr LAYER_SHOW_ALL = Tr.of(
+            "typeomegalib.guide.scene.layer_show_all",
+            "Layer: All",
+            "Camada: Todas",
+            "层: 全部");
+
     private GuideTexts() {}
 
     /** Declares the texts so datagen sees them on every side. */

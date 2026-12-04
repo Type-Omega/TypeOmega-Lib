@@ -23,9 +23,6 @@ public final class GuideOmega {
     public static void init() {
         GuideTexts.init();
         register("typeomegalib");
-        link(
-                ResourceLocation.fromNamespaceAndPath("gtceu", "electric_blast_furnace"),
-                ResourceLocation.fromNamespaceAndPath("typeomegalib", "electric_blast_furnace.md"));
         if (FMLEnvironment.dist == Dist.CLIENT) {
             GuideClient.init();
         }
@@ -39,7 +36,11 @@ public final class GuideOmega {
     public static void register(String modId) {
         if (modId == null || modId.isBlank()) return;
         if (!REGISTERED_MODS.add(modId)) return;
-        if (isGuideMeLoaded()) {
+        // EN: GuideME builds client screens on guide registration; never load GuideMeBridge on a dedicated server.
+        // PT: O GuideME constrói telas de cliente ao registrar guias; nunca carregue GuideMeBridge no servidor
+        // dedicado.
+        // ZH: GuideME 在注册指南时会构建客户端界面；切勿在专用服务器上加载 GuideMeBridge。
+        if (FMLEnvironment.dist == Dist.CLIENT && isGuideMeLoaded()) {
             GuideMeBridge.register(modId);
         }
     }
@@ -60,7 +61,7 @@ public final class GuideOmega {
 
     public static void open(Player player, ResourceLocation pageId) {
         if (player == null || pageId == null) return;
-        if (isGuideMeLoaded()) {
+        if (FMLEnvironment.dist == Dist.CLIENT && isGuideMeLoaded()) {
             GuideMeBridge.open(player, pageId);
         }
     }

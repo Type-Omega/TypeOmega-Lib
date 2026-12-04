@@ -12,10 +12,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import com.typeomega.lib.guide.scene.MultiblockLayerControl.BlockEntry;
+import com.typeomega.lib.guide.scene.MultiblockLayerControl.CachedShape;
 import guideme.compiler.PageCompiler;
 import guideme.compiler.TagCompiler;
 import guideme.document.block.LytBlockContainer;
 import guideme.document.block.LytParagraph;
+import guideme.document.block.LytVBox;
 import guideme.libs.mdast.mdx.model.MdxJsxFlowElement;
 import guideme.scene.CameraSettings;
 import guideme.scene.GuidebookScene;
@@ -32,9 +35,11 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
 
     public static final String TAG_NAME = "MultiblockScene";
 
-    private static final Map<ResourceLocation, List<BlockEntry>> SHAPE_CACHE = new ConcurrentHashMap<>();
-
-    private record BlockEntry(BlockPos pos, BlockState state) {}
+    // EN: Cache the populated GuidebookLevel per machine so ~3000-block megastructures are built only once.
+    // PT: Cacheia o GuidebookLevel preenchido por máquina para que megaestruturas de ~3000 blocos sejam montadas uma
+    // vez.
+    // ZH: 按机器缓存已填充的 GuidebookLevel，使约 3000 方块的巨型结构只需构建一次。
+    private static final Map<ResourceLocation, CachedShape> SHAPE_CACHE = new ConcurrentHashMap<>();
 
     @Override
     public Set<String> getTagNames() {
@@ -55,41 +60,44 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
             return;
         }
 
-        List<BlockEntry> entries = SHAPE_CACHE.computeIfAbsent(machineId, MultiblockSceneTagCompiler::extractShape);
-        if (entries.isEmpty()) {
+        CachedShape cached = SHAPE_CACHE.computeIfAbsent(machineId, MultiblockSceneTagCompiler::extractShape);
+        if (cached.entries().isEmpty()) {
             parent.append(LytParagraph.of("No multiblock shape found for: " + machineId));
             return;
         }
 
-        GuidebookLevel level = new GuidebookLevel();
-        for (BlockEntry entry : entries) {
-            level.setBlock(entry.pos(), entry.state(), Block.UPDATE_ALL);
-        }
-
-        CameraSettings camera = new CameraSettings();
-        GuidebookScene scene = new GuidebookScene(level, camera);
+        GuidebookScene scene = new GuidebookScene(cached.fullLevel(), new CameraSettings());
         scene.centerScene();
 
         LytGuidebookScene lytScene = new LytGuidebookScene(compiler.getExtensions());
         lytScene.setScene(scene);
         lytScene.setInteractive(true);
-        parent.append(lytScene);
+
+        LytVBox container = new LytVBox();
+        container.append(new MultiblockLayerControl(cached, lytScene));
+        container.append(lytScene);
+        parent.append(container);
     }
 
-    private static List<BlockEntry> extractShape(ResourceLocation machineId) {
+    private static CachedShape extractShape(ResourceLocation machineId) {
         MachineDefinition def = GTRegistries.MACHINES.get(machineId);
         if (!(def instanceof MultiblockMachineDefinition mbDef)) {
-            return List.of();
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
         }
         List<MultiblockShapeInfo> shapes = mbDef.getMatchingShapes();
         if (shapes == null || shapes.isEmpty()) {
-            return List.of();
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
         }
         BlockInfo[][][] blocks = shapes.get(0).getBlocks();
         if (blocks == null) {
-            return List.of();
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
         }
-        List<BlockEntry> result = new ArrayList<>();
+
+        GuidebookLevel level = new GuidebookLevel();
+        List<BlockEntry> entries = new ArrayList<>();
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+
         for (int x = 0; x < blocks.length; x++) {
             BlockInfo[][] yz = blocks[x];
             if (yz == null) continue;
@@ -101,11 +109,19 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
                     if (info == null) continue;
                     BlockState state = info.getBlockState();
                     if (state != null && !state.isAir()) {
-                        result.add(new BlockEntry(new BlockPos(x, y, z), state));
+                        BlockPos pos = new BlockPos(x, y, z);
+                        entries.add(new BlockEntry(pos, state));
+                        level.setBlock(pos, state, Block.UPDATE_ALL);
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
                     }
                 }
             }
         }
-        return List.copyOf(result);
+        if (entries.isEmpty()) {
+            minY = 0;
+            maxY = -1;
+        }
+        return new CachedShape(level, List.copyOf(entries), minY, maxY);
     }
 }
