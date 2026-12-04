@@ -46,7 +46,7 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
     // visíveis o guia trava, então formas grandes abrem numa camada e a vista inteira guarda só os blocos visíveis.
     // ZH: GuideME 每帧重绘场景中的所有方块（无网格缓存）：可见方块超过约 1200 时指南会卡顿，因此大型结构默认显示单层，
     // 完整视图只保留可见方块。
-    static final int WHOLE_SCENE_LIMIT = 1200;
+    static final int WHOLE_SCENE_LIMIT = Integer.getInteger("typeomegalib.guide.wholeLimit", 1200);
 
     private static final Map<ResourceLocation, CachedShape> SHAPE_CACHE = new ConcurrentHashMap<>();
 
@@ -136,6 +136,9 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
         }
         IMultiController controller = MultiblockForming.formInLevel(level, positions);
         int visible = hideEnclosed(level, entries);
+        List<BlockPos> shown = new ArrayList<>();
+        for (BlockPos pos : positions) if (!level.getBlockState(pos).isAir()) shown.add(pos);
+        SceneMeshCache.register(level, machineId, shown);
         return new CachedShape(level, List.copyOf(entries), minY, maxY, controller, visible);
     }
 
