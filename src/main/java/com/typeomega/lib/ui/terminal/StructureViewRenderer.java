@@ -28,6 +28,8 @@ import org.lwjgl.opengl.GL30;
 final class StructureViewRenderer {
 
     private static TextureTarget target;
+    /** Blocks between the scene's camera and the structure centre (orthographic, so only the direction matters). */
+    private static final float CAMERA_DISTANCE = 512f;
 
     private StructureViewRenderer() {}
 
@@ -129,9 +131,20 @@ final class StructureViewRenderer {
                 // é somado à tela ao colar (pré-multiplicado), em vez de um disco escuro.
                 // ZH: 特效只叠加光照、不写入 alpha：空背景上的辉光保持透明，粘贴时以预乘方式叠加到界面上，而不是形成暗色圆盘。
                 RenderSystem.colorMask(true, true, true, false);
+                // EN: The scene gets a view space in blocks with the camera at its origin, as in the world, looking at
+                // the structure from CAMERA_DISTANCE away; the screen placement goes into the projection. Effect
+                // shaders aim glows and shade spheres towards the view origin, which here was the panel's corner.
+                // PT: A cena recebe um espaço de visão em blocos com a câmera na origem, como no mundo, olhando a
+                // estrutura de CAMERA_DISTANCE; o posicionamento na tela vai para a projeção. Os shaders dos
+                // efeitos apontam brilhos e sombreiam esferas para a origem da visão, que aqui era o canto do painel.
+                // ZH: 场景获得以方块为单位、相机位于原点的视图空间（与世界中一致），从 CAMERA_DISTANCE
+                // 处观察结构；屏幕定位放入投影矩阵。特效着色器会把辉光和球体明暗朝向视图原点，而此处原点曾是面板角落。
+                var sceneView = new Matrix4f().translate(0, 0, -CAMERA_DISTANCE).rotateX((float) Math.toRadians(pitch))
+                        .rotateY((float) Math.toRadians(yaw)).translate(-cx, -cy, -cz);
+                var sceneProj = new Matrix4f(RenderSystem.getProjectionMatrix()).translate(w / 2f, h / 2f, 0)
+                        .scale(scale, -scale, scale).translate(0, 0, CAMERA_DISTANCE);
                 try {
-                    scene.render(new Matrix4f(RenderSystem.getModelViewMatrix()),
-                            new Matrix4f(RenderSystem.getProjectionMatrix()), shape.controller());
+                    scene.render(sceneView, sceneProj, shape.controller());
                 } finally {
                     RenderSystem.colorMask(true, true, true, true);
                 }

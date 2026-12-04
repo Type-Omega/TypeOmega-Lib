@@ -53,6 +53,12 @@ final class SceneMeshRenderer {
                     layer.renderType().setupRenderState();
                     ShaderInstance shader = RenderSystem.getShader();
                     if (shader != null) {
+                        // EN: Chunk shaders add ChunkOffset to every vertex, and it still holds the last world section
+                        // drawn: the blocks came out shifted from the effects drawn in the same view.
+                        // PT: Shaders de chunk somam ChunkOffset a cada vértice, e ele guarda a última seção do mundo
+                        // desenhada: os blocos saíam deslocados dos efeitos desenhados na mesma vista.
+                        // ZH: 区块着色器会给每个顶点加上 ChunkOffset，而它仍保留着上一个绘制的世界区段：方块因此与同一视图中的特效错位。
+                        if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0f, 0f, 0f);
                         layer.vbo().bind();
                         layer.vbo().drawWithShader(
                                 RenderSystem.getModelViewMatrix(),

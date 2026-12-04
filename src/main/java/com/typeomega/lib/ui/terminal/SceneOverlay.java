@@ -14,7 +14,8 @@ import org.joml.Matrix4f;
 public interface SceneOverlay {
 
     /**
-     * @param modelView  block coordinates of the shown structure to view space
+     * @param modelView  block coordinates of the shown structure to view space, in blocks, with the camera at the
+     *                   origin looking down -Z (as in the world)
      * @param projection the screen projection
      * @param controller the controller placed in the shown structure (its position and facing), if it formed
      */
