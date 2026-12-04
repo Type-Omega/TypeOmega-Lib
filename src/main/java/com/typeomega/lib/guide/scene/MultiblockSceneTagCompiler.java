@@ -125,6 +125,7 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
             return new CachedShape(level, List.of(), 0, -1, null);
         }
         IMultiController controller = MultiblockForming.formInLevel(level, positions);
+        SceneMeshCache.register(level, machineId, positions);
         return new CachedShape(level, List.copyOf(entries), minY, maxY, controller);
     }
 }

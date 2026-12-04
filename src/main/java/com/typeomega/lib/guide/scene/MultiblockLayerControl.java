@@ -156,6 +156,8 @@ public final class MultiblockLayerControl extends LytBlock implements Interactiv
                 }
             }
             MultiblockForming.attachPartsToController(level, layerPositions, shape.controller());
+            SceneMeshCache.register(level,
+                    new net.minecraft.resources.ResourceLocation("typeomega", "layer_" + targetY), layerPositions);
         }
         GuidebookScene scene = new GuidebookScene(level, new CameraSettings());
         scene.centerScene();

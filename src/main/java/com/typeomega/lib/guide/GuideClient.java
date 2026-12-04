@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -18,6 +19,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.typeomega.lib.guide.latex.LatexTextureCache;
+import com.typeomega.lib.guide.scene.SceneMeshCache;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,14 +37,21 @@ final class GuideClient {
 
     static void init() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(GuideClient::registerKey);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(GuideClient::registerReloadListener);
         MinecraftForge.EVENT_BUS.addListener(GuideClient::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(GuideClient::onKeyPressed);
         MinecraftForge.EVENT_BUS.addListener(GuideClient::onScreenClosing);
     }
 
+    private static void registerReloadListener(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> SceneMeshCache.clear());
+    }
+
     private static void onScreenClosing(ScreenEvent.Closing event) {
         if (event.getScreen().getClass().getName().startsWith("guideme.")) {
             LatexTextureCache.clear();
+            SceneMeshCache.clear();
         }
     }
 

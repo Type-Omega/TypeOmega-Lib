@@ -19,6 +19,7 @@ import com.typeomega.lib.guide.GuideOmega;
 import com.typeomega.lib.guide.latex.LatexTagCompiler;
 import com.typeomega.lib.guide.latex.LytLatex;
 import com.typeomega.lib.guide.scene.MultiblockForming;
+import com.typeomega.lib.guide.scene.SceneMeshCache;
 import com.typeomega.lib.test.Previews;
 
 import java.util.List;
@@ -94,6 +95,21 @@ public final class GuideGameTests {
             }
             h.assertTrue(anyFormedPart, "at least one formed part was checked");
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "qa_empty_5x5", timeoutTicks = 20)
+    public static void sceneMeshCacheRegistrationAndInvalidationWork(GameTestHelper h) {
+        Object levelKey = new Object();
+        ResourceLocation ebf = ResourceLocation.fromNamespaceAndPath("gtceu", "electric_blast_furnace");
+        SceneMeshCache.register(levelKey, ebf, List.of(BlockPos.ZERO));
+        h.assertTrue(SceneMeshCache.isRegistered(levelKey), "registered scene key is tracked");
+
+        SceneMeshCache.invalidate(levelKey);
+        h.assertTrue(SceneMeshCache.cachedMeshCount() == 0, "invalidate clears built meshes");
+
+        SceneMeshCache.clear();
+        h.assertTrue(SceneMeshCache.cachedMeshCount() == 0, "clear leaves zero cached meshes");
         h.succeed();
     }
 }
