@@ -58,7 +58,10 @@ public final class LibGameTests {
         h.assertTrue(
                 com.typeomega.lib.tooltip.TooltipIcon.FONT.equals(parallels.getSiblings().get(0).getStyle().getFont()),
                 "the icon is a glyph of the tooltip icon font");
-        h.assertTrue(TooltipArg.heat("4500 K").getStyle().getColor().getValue() == 0xFF5555, "heat is red");
+        var heat = TooltipArg.heat("4500 K");
+        h.assertTrue(heat.getSiblings().get(1).getStyle().getColor().getValue() == 0xFF5555, "heat is red");
+        h.assertTrue(heat.getSiblings().get(0).getStyle().getColor().getValue() == 0xFFFFFF,
+                "the icon keeps its own colours (drawn white)");
         h.assertTrue(TooltipArg.eu(1024).getString().endsWith("1,024"), "EU keeps thousands separators");
         h.assertTrue(TooltipArg.mechanic("Budget").getStyle().isUnderlined(), "the mechanic is underlined");
         h.succeed();
