@@ -54,7 +54,12 @@ public final class ToolControls {
     }
 
     static TextTexture text(ToolTheme t, int colour, int width, String text) {
-        var texture = new TextTexture(text).setWidth(width).setType(TextTexture.TextType.ROLL);
+        // EN: LDLib formats a TextTexture's text as a translation; a literal % (such as "-10%") broke it into
+        // "Format error", so it is escaped.
+        // PT: O LDLib formata o texto de uma TextTexture como tradução; um % literal (como "-10%") virava
+        // "Format error", então é escapado.
+        // ZH: LDLib 会把 TextTexture 的文本当作翻译格式化；字面量 %（如 "-10%"）会变成 "Format error"，因此需转义。
+        var texture = new TextTexture(text.replace("%", "%%")).setWidth(width).setType(TextTexture.TextType.ROLL);
         texture.setColor(colour);
         if (t.flat()) texture.setDropShadow(t.textShadow());
         return texture;
@@ -159,8 +164,15 @@ public final class ToolControls {
     public static WidgetGroup pane(ToolTheme t, int x, int y, int w, int h, Component title) {
         var group = new WidgetGroup(x, y, w, h);
         group.addWidget(new ImageWidget(0, 0, w, h, ToolTextures.panel(t)));
-        group.addWidget(new LabelWidget(PANE_PAD + 1, 5, title).setTextColor(t.flat() ? t.accentBright() : t.text())
-                .setDropShadow(t.textShadow()));
+        // EN: The title is clipped to the pane, leaving room for a tag on the right in wide panes.
+        // PT: O título é cortado na largura do painel, deixando espaço para uma etiqueta à direita nos painéis largos.
+        // ZH: 标题按面板宽度截断，在宽面板中为右侧标签留出空间。
+        int titleW = w - 2 * PANE_PAD - (w > 150 ? 72 : 2);
+        var titleText = new TextTexture(title.getString().replace("%", "%%")).setWidth(titleW)
+                .setType(TextTexture.TextType.LEFT_HIDE);
+        titleText.setColor(t.flat() ? t.accentBright() : t.text());
+        titleText.setDropShadow(t.textShadow());
+        group.addWidget(new ImageWidget(PANE_PAD + 1, 5, titleW, 9, titleText));
         group.addWidget(new ImageWidget(PANE_PAD, PANE_TOP - 3, w - 2 * PANE_PAD, 1, ToolTextures.rule(t)));
         return group;
     }

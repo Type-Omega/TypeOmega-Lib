@@ -199,7 +199,7 @@ public final class OmegaTerminal {
     }
 
     static TextTexture text(String s, int colour, int width, TextTexture.TextType type) {
-        var t = new TextTexture(s).setWidth(width).setType(type);
+        var t = new TextTexture(s.replace("%", "%%")).setWidth(width).setType(type);
         t.setColor(colour);
         t.setDropShadow(true);
         return t;
