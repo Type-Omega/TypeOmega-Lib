@@ -39,7 +39,8 @@ public final class MultiblockLayerControl extends LytBlock implements Interactiv
                               List<BlockEntry> entries,
                               int minY,
                               int maxY,
-                              @Nullable IMultiController controller) {}
+                              @Nullable IMultiController controller,
+                              int visible) {}
 
     private static final int BAR_HEIGHT = 16;
     private static final int BTN_SIZE = 14;
@@ -127,6 +128,13 @@ public final class MultiblockLayerControl extends LytBlock implements Interactiv
             return true;
         }
         return false;
+    }
+
+    /** Opens on the middle layer: for shapes too big to redraw whole every frame. */
+    public void startAtMiddleLayer() {
+        if (shape.minY() > shape.maxY()) return;
+        selectedY = (shape.minY() + shape.maxY()) / 2;
+        applyLayer();
     }
 
     private void stepLayer(int delta) {

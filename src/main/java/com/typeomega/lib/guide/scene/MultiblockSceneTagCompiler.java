@@ -40,6 +40,14 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
     // PT: Cacheia o GuidebookLevel preenchido por máquina para que megaestruturas de ~3000 blocos sejam montadas uma
     // vez.
     // ZH: 按机器缓存已填充的 GuidebookLevel，使约 3000 方块的巨型结构只需构建一次。
+    // EN: GuideME redraws every block of a scene each frame (no mesh cache): past ~1200 visible blocks the guide
+    // stalls, so big shapes open on one layer and the whole view keeps only the blocks that can be seen.
+    // PT: O GuideME redesenha todos os blocos da cena a cada quadro (sem cache de malha): acima de ~1200 blocos
+    // visíveis o guia trava, então formas grandes abrem numa camada e a vista inteira guarda só os blocos visíveis.
+    // ZH: GuideME 每帧重绘场景中的所有方块（无网格缓存）：可见方块超过约 1200 时指南会卡顿，因此大型结构默认显示单层，
+    // 完整视图只保留可见方块。
+    static final int WHOLE_SCENE_LIMIT = 1200;
+
     private static final Map<ResourceLocation, CachedShape> SHAPE_CACHE = new ConcurrentHashMap<>();
 
     @Override
@@ -75,7 +83,9 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
         lytScene.setInteractive(true);
 
         LytVBox container = new LytVBox();
-        container.append(new MultiblockLayerControl(cached, lytScene));
+        var layers = new MultiblockLayerControl(cached, lytScene);
+        if (cached.visible() > WHOLE_SCENE_LIMIT) layers.startAtMiddleLayer();
+        container.append(layers);
         container.append(lytScene);
         parent.append(container);
     }
@@ -83,15 +93,15 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
     private static CachedShape extractShape(ResourceLocation machineId) {
         MachineDefinition def = GTRegistries.MACHINES.get(machineId);
         if (!(def instanceof MultiblockMachineDefinition mbDef)) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null, 0);
         }
         List<MultiblockShapeInfo> shapes = mbDef.getMatchingShapes();
         if (shapes == null || shapes.isEmpty()) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null, 0);
         }
         BlockInfo[][][] blocks = shapes.get(0).getBlocks();
         if (blocks == null) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null, 0);
         }
 
         GuidebookLevel level = new GuidebookLevel();
@@ -122,9 +132,33 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
             }
         }
         if (entries.isEmpty()) {
-            return new CachedShape(level, List.of(), 0, -1, null);
+            return new CachedShape(level, List.of(), 0, -1, null, 0);
         }
         IMultiController controller = MultiblockForming.formInLevel(level, positions);
-        return new CachedShape(level, List.copyOf(entries), minY, maxY, controller);
+        int visible = hideEnclosed(level, entries);
+        return new CachedShape(level, List.copyOf(entries), minY, maxY, controller, visible);
+    }
+
+    /**
+     * Removes from the whole view the blocks hidden on all six sides by blocks that occlude (after forming, so the
+     * pattern saw them); the layer views still show them. Returns how many blocks stay.
+     */
+    private static int hideEnclosed(GuidebookLevel level, List<BlockEntry> entries) {
+        java.util.Set<BlockPos> solid = new java.util.HashSet<>();
+        for (BlockEntry e : entries) if (e.state().canOcclude()) solid.add(e.pos());
+        List<BlockPos> hidden = new ArrayList<>();
+        for (BlockEntry e : entries) {
+            boolean enclosed = true;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                if (!solid.contains(e.pos().relative(d))) {
+                    enclosed = false;
+                    break;
+                }
+            }
+            if (enclosed) hidden.add(e.pos());
+        }
+        for (BlockPos pos : hidden)
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
+        return entries.size() - hidden.size();
     }
 }
