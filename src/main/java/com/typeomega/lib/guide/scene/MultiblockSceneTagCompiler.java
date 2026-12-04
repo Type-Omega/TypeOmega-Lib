@@ -2,6 +2,7 @@ package com.typeomega.lib.guide.scene;
 
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.pattern.MultiblockShapeInfo;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 
@@ -82,19 +83,20 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
     private static CachedShape extractShape(ResourceLocation machineId) {
         MachineDefinition def = GTRegistries.MACHINES.get(machineId);
         if (!(def instanceof MultiblockMachineDefinition mbDef)) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
         }
         List<MultiblockShapeInfo> shapes = mbDef.getMatchingShapes();
         if (shapes == null || shapes.isEmpty()) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
         }
         BlockInfo[][][] blocks = shapes.get(0).getBlocks();
         if (blocks == null) {
-            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1);
+            return new CachedShape(new GuidebookLevel(), List.of(), 0, -1, null);
         }
 
         GuidebookLevel level = new GuidebookLevel();
         List<BlockEntry> entries = new ArrayList<>();
+        List<BlockPos> positions = new ArrayList<>();
         int minY = Integer.MAX_VALUE;
         int maxY = Integer.MIN_VALUE;
 
@@ -111,6 +113,7 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
                     if (state != null && !state.isAir()) {
                         BlockPos pos = new BlockPos(x, y, z);
                         entries.add(new BlockEntry(pos, state));
+                        positions.add(pos);
                         level.setBlock(pos, state, Block.UPDATE_ALL);
                         if (y < minY) minY = y;
                         if (y > maxY) maxY = y;
@@ -119,9 +122,9 @@ public final class MultiblockSceneTagCompiler implements TagCompiler {
             }
         }
         if (entries.isEmpty()) {
-            minY = 0;
-            maxY = -1;
+            return new CachedShape(level, List.of(), 0, -1, null);
         }
-        return new CachedShape(level, List.copyOf(entries), minY, maxY);
+        IMultiController controller = MultiblockForming.formInLevel(level, positions);
+        return new CachedShape(level, List.copyOf(entries), minY, maxY, controller);
     }
 }

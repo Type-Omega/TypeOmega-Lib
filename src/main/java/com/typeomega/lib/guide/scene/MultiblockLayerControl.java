@@ -1,5 +1,7 @@
 package com.typeomega.lib.guide.scene;
 
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.language.I18n;
@@ -22,7 +24,9 @@ import guideme.style.ResolvedTextStyle;
 import guideme.style.TextAlignment;
 import guideme.style.WhiteSpaceMode;
 import guideme.ui.GuideUiHost;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Layer selector bar (- / + / All) rendered above a {@link LytGuidebookScene} to inspect multiblocks by Y-slice. */
@@ -30,7 +34,12 @@ public final class MultiblockLayerControl extends LytBlock implements Interactiv
 
     public record BlockEntry(BlockPos pos, BlockState state) {}
 
-    public record CachedShape(GuidebookLevel fullLevel, List<BlockEntry> entries, int minY, int maxY) {}
+    public record CachedShape(
+                              GuidebookLevel fullLevel,
+                              List<BlockEntry> entries,
+                              int minY,
+                              int maxY,
+                              @Nullable IMultiController controller) {}
 
     private static final int BAR_HEIGHT = 16;
     private static final int BTN_SIZE = 14;
@@ -139,11 +148,14 @@ public final class MultiblockLayerControl extends LytBlock implements Interactiv
         } else {
             level = new GuidebookLevel();
             int targetY = selectedY;
+            List<BlockPos> layerPositions = new ArrayList<>();
             for (BlockEntry entry : shape.entries()) {
                 if (entry.pos().getY() == targetY) {
                     level.setBlock(entry.pos(), entry.state(), Block.UPDATE_ALL);
+                    layerPositions.add(entry.pos());
                 }
             }
+            MultiblockForming.attachPartsToController(level, layerPositions, shape.controller());
         }
         GuidebookScene scene = new GuidebookScene(level, new CameraSettings());
         scene.centerScene();
