@@ -36,12 +36,18 @@ public final class OmegaTerminal {
 
     public static final int HEADER = 34, RAIL = 26, GAP = 6, BADGE_W = 74;
     private static final Tr BRAND = Tr.of("typeomegalib.terminal.brand", "OmegaCorp", "OmegaCorp", "OmegaCorp");
+    private static final Tr FULLSCREEN = Tr.of("typeomegalib.terminal.fullscreen", "Full screen", "Tela cheia",
+            "全屏");
 
     private final int width, height;
     private final TerminalEra era;
     private final WidgetGroup root;
     private final TabContainer tabs;
     private int tabCount;
+    private Supplier<String> titleText = () -> "", subText = () -> "", statusText = () -> "";
+    private String codeText = "";
+    private FullscreenOverlay overlay;
+    private final java.util.List<FullscreenOverlay.Nav> navs = new java.util.ArrayList<>();
 
     public OmegaTerminal(int width, int height, TerminalEra era) {
         this.width = width;
@@ -93,6 +99,10 @@ public final class OmegaTerminal {
                 TextTexture.TextType.LEFT_HIDE)));
         Component sub = Component.empty().append(BRAND.component()).append(" · ").append(division).append(" · ")
                 .append(era.typeName().component(era.numeral));
+        titleText = title::getString;
+        subText = sub::getString;
+        statusText = status;
+        codeText = code;
         root.addWidget(new ImageWidget(textX, 20, textW, 9, text(sub.getString(), era.accent, textW,
                 TextTexture.TextType.LEFT_HIDE)));
         int bx = width - GAP - codeW - GAP - BADGE_W;
@@ -120,10 +130,44 @@ public final class OmegaTerminal {
         page.setSelfPosition(pageX(), pageY());
         page.setSize(pageWidth(), pageHeight());
         tabs.addTab(button, page);
+        navs.add(new FullscreenOverlay.Nav(icon, name, () -> tabs.switchTag(page), () -> tabs.focus == page));
         return this;
     }
 
+    /**
+     * Adds the full-screen view (D-479: from its button only): a button with the full-screen icon left of the code
+     * opens the structure of {@code machine} over the whole screen with {@code cards} on the right. Call after
+     * {@link #header}.
+     */
+    public OmegaTerminal fullscreen(net.minecraft.resources.ResourceLocation machine,
+                                    Supplier<java.util.List<FullscreenOverlay.Card>> cards) {
+        overlay = new FullscreenOverlay(era, machine, titleText, subText, statusText, codeText, cards);
+        int bx = width - GAP - 70 - GAP - BADGE_W - 22;
+        var b = new ButtonWidget(bx, 9, 16, 16, GlassFrame.box(TerminalEra.LINE, TerminalEra.GLASS), c -> {
+            if (c.isRemote) overlay.show();
+        });
+        b.setHoverTexture(GlassFrame.box(era.accent, TerminalEra.GLASS));
+        b.setHoverTooltips(FULLSCREEN.component());
+        root.addWidget(b);
+        root.addWidget(new ImageWidget(bx + 3, 12, 10, 10, TerminalIcon.FULLSCREEN.texture(era.accent)));
+        return this;
+    }
+
+    /** A page with the structure in 3D filling it, turning slowly (drag to turn, scroll to zoom). */
+    public WidgetGroup structurePage(net.minecraft.resources.ResourceLocation machine,
+                                     com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre) {
+        var page = new WidgetGroup(0, 0, pageWidth(), pageHeight());
+        page.addWidget(panel(0, 0, pageWidth(), pageHeight()));
+        page.addWidget(new StructureView(2, 2, pageWidth() - 4, pageHeight() - 4, machine).centre(centre));
+        if (overlay != null) overlay.centre(centre);
+        return page;
+    }
+
     public WidgetGroup build() {
+        if (overlay != null && !root.widgets.contains(overlay)) {
+            overlay.nav(java.util.List.copyOf(navs));
+            root.addWidget(overlay);
+        }
         return root;
     }
 

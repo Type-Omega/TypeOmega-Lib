@@ -39,6 +39,7 @@ public final class TypeOmegaLib {
         UiTexts.init();
         com.typeomega.lib.ui.terminal.TerminalEra.init();
         com.typeomega.lib.ui.terminal.OmegaTerminal.init();
+        com.typeomega.lib.ui.terminal.FullscreenOverlay.init();
         HudTexts.init();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             HudClient.init();
