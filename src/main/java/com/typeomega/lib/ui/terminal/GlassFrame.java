@@ -2,11 +2,8 @@ package com.typeomega.lib.ui.terminal;
 
 import com.lowdragmc.lowdraglib.gui.texture.TransformTexture;
 import com.lowdragmc.lowdraglib.gui.util.DrawerHelper;
-import com.lowdragmc.lowdraglib.utils.Rect;
 
 import net.minecraft.client.gui.GuiGraphics;
-
-import org.joml.Vector4f;
 
 /**
  * A rounded glass panel of the Omega Terminal: an outer line, a deep gap, an inner accent line and the glass fill,
@@ -58,9 +55,20 @@ public final class GlassFrame extends TransformTexture {
         }
     }
 
+    /**
+     * A filled rounded rectangle from 1-pixel rows: each corner row is inset by the circle at that height, so it
+     * stays crisp at any GUI scale (no shader, same coordinates as every other widget).
+     */
     private static void round(GuiGraphics g, int x, int y, int w, int h, int r, int colour) {
         if (w <= 0 || h <= 0) return;
-        float rr = Math.max(0, Math.min(r, Math.min(w, h) / 2f));
-        DrawerHelper.drawRoundBox(g, Rect.ofRelative(x, y, w, h), new Vector4f(rr, rr, rr, rr), colour);
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        if (r > 0) DrawerHelper.drawSolidRect(g, x, y + r, w, h - 2 * r, colour);
+        else DrawerHelper.drawSolidRect(g, x, y, w, h, colour);
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+            DrawerHelper.drawSolidRect(g, x + inset, y + i, w - 2 * inset, 1, colour);
+            DrawerHelper.drawSolidRect(g, x + inset, y + h - 1 - i, w - 2 * inset, 1, colour);
+        }
     }
 }
