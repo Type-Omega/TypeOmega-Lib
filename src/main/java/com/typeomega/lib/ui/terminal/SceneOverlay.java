@@ -20,4 +20,12 @@ public interface SceneOverlay {
      * @param controller the controller placed in the shown structure (its position and facing), if it formed
      */
     void render(Matrix4f modelView, Matrix4f projection, @Nullable IMultiController controller);
+
+    /**
+     * True when {@link #render} draws the whole structure itself (blocks included), so the view skips the guide's
+     * block meshes and nothing is drawn twice with two different depths.
+     */
+    default boolean drawsStructure() {
+        return false;
+    }
 }

@@ -123,14 +123,15 @@ final class StructureViewRenderer {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         Lighting.setupFor3DItems();
         try {
-            SceneMeshCache.renderIfRegistered(shape.fullLevel());
+            if (scene == null || !scene.drawsStructure()) SceneMeshCache.renderIfRegistered(shape.fullLevel());
             if (scene != null) {
                 // EN: Effects add light but write no alpha: the glow over the empty background stays see-through
                 // and is added onto the screen when pasted (premultiplied), instead of a dark disc.
                 // PT: Efeitos somam luz mas não escrevem alfa: o brilho sobre o fundo vazio continua transparente e
                 // é somado à tela ao colar (pré-multiplicado), em vez de um disco escuro.
                 // ZH: 特效只叠加光照、不写入 alpha：空背景上的辉光保持透明，粘贴时以预乘方式叠加到界面上，而不是形成暗色圆盘。
-                RenderSystem.colorMask(true, true, true, false);
+                // A scene that draws the structure itself writes alpha like the blocks do.
+                if (!scene.drawsStructure()) RenderSystem.colorMask(true, true, true, false);
                 // EN: The scene gets a view space in blocks with the camera at its origin, as in the world, looking at
                 // the structure from CAMERA_DISTANCE away; the screen placement goes into the projection. Effect
                 // shaders aim glows and shade spheres towards the view origin, which here was the panel's corner.
