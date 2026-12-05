@@ -106,6 +106,13 @@ final class StructureViewRenderer {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
         var oldProj = new Matrix4f(RenderSystem.getProjectionMatrix());
         var oldSort = RenderSystem.getVertexSorting();
+        // EN: glClear honours the depth write mask: screens can arrive with it off, and the view's depth then kept
+        // the last frame's values, so only a thin slice of a turning structure (and no star) passed the depth test.
+        // PT: O glClear respeita a máscara de escrita de profundidade: telas podem chegar com ela desligada, e a
+        // profundidade da vista guardava a do quadro anterior, então só uma fatia da estrutura girando (e nenhuma
+        // estrela) passava no teste de profundidade.
+        // ZH: glClear 遵循深度写入掩码：界面可能在其关闭时进入，视图深度因此保留上一帧的值，旋转中的结构只剩一薄片（且没有恒星）通过深度测试。
+        RenderSystem.depthMask(true);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, -20000, 20000),
