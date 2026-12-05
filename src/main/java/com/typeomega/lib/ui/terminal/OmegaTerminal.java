@@ -179,9 +179,22 @@ public final class OmegaTerminal {
     public WidgetGroup build() {
         if (overlay != null && !root.widgets.contains(overlay)) {
             overlay.nav(java.util.List.copyOf(navs));
+            hideViewsUnder(root, overlay);
             root.addWidget(overlay);
         }
         return root;
+    }
+
+    // EN: Every 3D view of the pages stops while the full-screen view is open, not only the Structure tab's: a live
+    // view left drawing in another tab (Star Lifter Operation) covered the full-screen view with its own pane.
+    // PT: Toda vista 3D das páginas para enquanto a tela cheia está aberta, não só a da aba Estrutura: uma vista ao
+    // vivo em outra aba (Operação da Star Lifter) cobria a tela cheia com o próprio painel.
+    // ZH: 全屏视图打开时，所有页面的 3D 视图都停止绘制，而不仅是结构页：其他页中的实时视图（恒星提升器运行页）曾用自身面板盖住全屏视图。
+    private static void hideViewsUnder(WidgetGroup group, FullscreenOverlay full) {
+        for (var w : group.widgets) {
+            if (w instanceof StructureView view) view.hiddenWhen(view.hiddenCondition(), full::shown);
+            else if (w instanceof WidgetGroup g) hideViewsUnder(g, full);
+        }
     }
 
     /** A glass panel to put behind a group of widgets in a page. */

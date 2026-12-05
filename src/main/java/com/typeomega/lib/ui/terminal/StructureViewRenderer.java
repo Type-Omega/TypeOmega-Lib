@@ -28,6 +28,8 @@ import org.lwjgl.opengl.GL30;
 final class StructureViewRenderer {
 
     private static TextureTarget target;
+    /** Blocks between the scene's camera and the structure centre (orthographic, so only the direction matters). */
+    private static final float CAMERA_DISTANCE = 512f;
 
     private StructureViewRenderer() {}
 
@@ -104,6 +106,13 @@ final class StructureViewRenderer {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
         var oldProj = new Matrix4f(RenderSystem.getProjectionMatrix());
         var oldSort = RenderSystem.getVertexSorting();
+        // EN: glClear honours the depth write mask: screens can arrive with it off, and the view's depth then kept
+        // the last frame's values, so only a thin slice of a turning structure (and no star) passed the depth test.
+        // PT: O glClear respeita a máscara de escrita de profundidade: telas podem chegar com ela desligada, e a
+        // profundidade da vista guardava a do quadro anterior, então só uma fatia da estrutura girando (e nenhuma
+        // estrela) passava no teste de profundidade.
+        // ZH: glClear 遵循深度写入掩码：界面可能在其关闭时进入，视图深度因此保留上一帧的值，旋转中的结构只剩一薄片（且没有恒星）通过深度测试。
+        RenderSystem.depthMask(true);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, -20000, 20000),
@@ -121,17 +130,29 @@ final class StructureViewRenderer {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         Lighting.setupFor3DItems();
         try {
-            SceneMeshCache.renderIfRegistered(shape.fullLevel());
+            if (scene == null || !scene.drawsStructure()) SceneMeshCache.renderIfRegistered(shape.fullLevel());
             if (scene != null) {
                 // EN: Effects add light but write no alpha: the glow over the empty background stays see-through
                 // and is added onto the screen when pasted (premultiplied), instead of a dark disc.
                 // PT: Efeitos somam luz mas não escrevem alfa: o brilho sobre o fundo vazio continua transparente e
                 // é somado à tela ao colar (pré-multiplicado), em vez de um disco escuro.
                 // ZH: 特效只叠加光照、不写入 alpha：空背景上的辉光保持透明，粘贴时以预乘方式叠加到界面上，而不是形成暗色圆盘。
-                RenderSystem.colorMask(true, true, true, false);
+                // A scene that draws the structure itself writes alpha like the blocks do.
+                if (!scene.drawsStructure()) RenderSystem.colorMask(true, true, true, false);
+                // EN: The scene gets a view space in blocks with the camera at its origin, as in the world, looking at
+                // the structure from CAMERA_DISTANCE away; the screen placement goes into the projection. Effect
+                // shaders aim glows and shade spheres towards the view origin, which here was the panel's corner.
+                // PT: A cena recebe um espaço de visão em blocos com a câmera na origem, como no mundo, olhando a
+                // estrutura de CAMERA_DISTANCE; o posicionamento na tela vai para a projeção. Os shaders dos
+                // efeitos apontam brilhos e sombreiam esferas para a origem da visão, que aqui era o canto do painel.
+                // ZH: 场景获得以方块为单位、相机位于原点的视图空间（与世界中一致），从 CAMERA_DISTANCE
+                // 处观察结构；屏幕定位放入投影矩阵。特效着色器会把辉光和球体明暗朝向视图原点，而此处原点曾是面板角落。
+                var sceneView = new Matrix4f().translate(0, 0, -CAMERA_DISTANCE).rotateX((float) Math.toRadians(pitch))
+                        .rotateY((float) Math.toRadians(yaw)).translate(-cx, -cy, -cz);
+                var sceneProj = new Matrix4f(RenderSystem.getProjectionMatrix()).translate(w / 2f, h / 2f, 0)
+                        .scale(scale, -scale, scale).translate(0, 0, CAMERA_DISTANCE);
                 try {
-                    scene.render(new Matrix4f(RenderSystem.getModelViewMatrix()),
-                            new Matrix4f(RenderSystem.getProjectionMatrix()), shape.controller());
+                    scene.render(sceneView, sceneProj, shape.controller());
                 } finally {
                     RenderSystem.colorMask(true, true, true, true);
                 }

@@ -41,6 +41,16 @@ public class StructureView extends Widget {
         return this;
     }
 
+    java.util.function.BooleanSupplier hiddenCondition() {
+        return hidden;
+    }
+
+    /** Hidden when either condition holds. */
+    StructureView hiddenWhen(java.util.function.BooleanSupplier a, java.util.function.BooleanSupplier b) {
+        this.hidden = () -> a.getAsBoolean() || b.getAsBoolean();
+        return this;
+    }
+
     private long lastDrag;
 
     public StructureView(int x, int y, int w, int h, ResourceLocation machine) {
