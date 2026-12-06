@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL30;
 /**
  * Client side of {@link StructureView}; touches GuideME classes, so it loads only when GuideME is present.
  */
-final class StructureViewRenderer {
+public final class StructureViewRenderer {
 
     private static TextureTarget target;
     /** Blocks between the scene's camera and the structure centre (orthographic, so only the direction matters). */
@@ -64,8 +64,23 @@ final class StructureViewRenderer {
      */
     static void draw(GuiGraphics g, ResourceLocation machine, int x, int y, int w, int h, float yaw, float pitch,
                      float zoom, com.lowdragmc.lowdraglib.gui.texture.IGuiTexture centre, SceneOverlay scene) {
+        int gs = (int) Math.max(1, Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+        if (!renderTarget(machine, w, h, gs, yaw, pitch, zoom, scene)) return;
+        blit(g, x, y, w, h);
+        if (centre != null) {
+            int size = (int) (Math.min(w, h) * 0.22f * zoom);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 450);
+            centre.draw(g, 0, 0, x + w / 2f - size / 2f, y + h / 2f - size / 2f, size, size);
+            g.pose().popPose();
+        }
+    }
+
+    /** Renders the structure into {@link #target} ({@code w}x{@code h} units, {@code gs} pixels each). */
+    private static boolean renderTarget(ResourceLocation machine, int w, int h, int gs, float yaw, float pitch,
+                                        float zoom, SceneOverlay scene) {
         MultiblockLayerControl.CachedShape shape = MultiblockSceneTagCompiler.shape(machine);
-        if (shape.entries().isEmpty()) return;
+        if (shape.entries().isEmpty()) return false;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (var e : shape.entries()) {
@@ -87,7 +102,6 @@ final class StructureViewRenderer {
         float radius = Math.max(dx, Math.max(dy, dz)) * 0.62f;
         float scale = Math.min(w, h) / (2f * radius) * zoom;
         var mc = Minecraft.getInstance();
-        int gs = (int) Math.max(1, Math.round(mc.getWindow().getGuiScale()));
         int tw = Math.max(1, w * gs), th = Math.max(1, h * gs);
         // EN: The 3D view is drawn into its own target with a depth buffer, then pasted into the screen. Screens can
         // be drawn into a buffer without depth (Modern UI, LDLib foreground), where blocks and effects were drawn in
@@ -164,13 +178,21 @@ final class StructureViewRenderer {
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
             GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
         }
-        blit(g, x, y, w, h);
-        if (centre != null) {
-            int size = (int) (Math.min(w, h) * 0.22f * zoom);
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 450);
-            centre.draw(g, 0, 0, x + w / 2f - size / 2f, y + h / 2f - size / 2f, size, size);
-            g.pose().popPose();
-        }
+        return true;
+    }
+
+    /**
+     * The structure of {@code machine} as a picture with a transparent background, {@code size} pixels square, seen
+     * from yaw/pitch (degrees): for the website's static structure views (D-482). Call on the render thread.
+     */
+    public static com.mojang.blaze3d.platform.NativeImage capture(ResourceLocation machine, int size, float yaw,
+                                                                  float pitch) {
+        if (!renderTarget(machine, size, size, 1, yaw, pitch, 0.74f, null)) return null;
+        // Screenshot.takeScreenshot forces alpha to 255; read the colour texture with its alpha instead.
+        var img = new com.mojang.blaze3d.platform.NativeImage(target.width, target.height, false);
+        RenderSystem.bindTexture(target.getColorTextureId());
+        img.downloadTexture(0, false);
+        img.flipY();
+        return img;
     }
 }
