@@ -2,6 +2,7 @@ package com.typeomega.lib.ui;
 
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
 
+import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib.gui.texture.ResourceTexture;
 import com.lowdragmc.lowdraglib.gui.widget.Widget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
@@ -12,6 +13,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 
 /**
@@ -22,12 +24,17 @@ import java.util.function.Function;
 public class IllustratedPanel extends WidgetGroup {
 
     private final PanelLayout layout;
-    private final @Nullable ResourceTexture art;
+    private final @Nullable IGuiTexture art;
 
     public IllustratedPanel(PanelLayout layout, int lines) {
         super(0, 0, layout.panelWidth(), layout.panelHeight(lines));
         this.layout = layout;
-        this.art = layout.art() == null ? null : new ResourceTexture(layout.art());
+        if (layout.art() == null) {
+            this.art = null;
+        } else {
+            var tex = new ResourceTexture(layout.art());
+            this.art = layout.animatedArt() ? tex.getSubTexture(0, 0, 1, 0.5) : tex;
+        }
     }
 
     public PanelLayout layout() {
@@ -57,9 +64,23 @@ public class IllustratedPanel extends WidgetGroup {
         return this;
     }
 
-    /** Animates every arrow the layout marks with a {@code flow_} id ({@link FlowArrowWidget}). */
+    /** Animates every stage (2-half sprites) or legacy {@code flow_} mark using the default 2s EMI loop. */
     public IllustratedPanel flows() {
+        return flows(SchematicProgressWidget.EMI_PROGRESS);
+    }
+
+    /** Animates every stage (2-half sprites) using {@code progress}, or falls back to legacy {@code flow_} marks. */
+    public IllustratedPanel flows(DoubleSupplier progress) {
         if (layout.art() == null) return this;
+        if (layout.animatedArt()) {
+            for (var stage : layout.stages()) {
+                var widget = new SchematicProgressWidget(layout.art(), layout.width(), layout.height(), stage,
+                        progress);
+                widget.setSelfPosition(PanelLayout.PAD + stage.x(), PanelLayout.PAD + stage.y());
+                addWidget(widget);
+            }
+            return this;
+        }
         for (var mark : layout.marks()) {
             if (!mark.id().startsWith(FlowArrowWidget.MARK_PREFIX)) continue;
             var widget = new FlowArrowWidget(layout.art(), mark);

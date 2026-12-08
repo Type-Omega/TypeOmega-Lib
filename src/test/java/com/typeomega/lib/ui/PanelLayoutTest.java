@@ -59,4 +59,29 @@ class PanelLayoutTest {
     void emptySizeIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> PanelLayout.builder(0, 10));
     }
+
+    @Test
+    void animatedArtStagesValidateBoundsAndRanges() {
+        var valid = tokamakLike()
+                .stage(ArrowWidget.Direction.RIGHT, 22, 0, 116, 80, 0.0, 0.6)
+                .stage(ArrowWidget.Direction.DOWN, 140, 10, 16, 40, 0.6, 1.0)
+                .build();
+        assertEquals(List.of(), valid.problems());
+
+        var badBounds = tokamakLike().stage(ArrowWidget.Direction.RIGHT, 150, 0, 20, 80).build();
+        assertTrue(badBounds.problems().stream().anyMatch(p -> p.contains("outside")));
+
+        var badRange = tokamakLike().stage(ArrowWidget.Direction.RIGHT, 22, 0, 20, 20, 0.8, 0.4).build();
+        assertTrue(badRange.problems().stream().anyMatch(p -> p.contains("invalid range")));
+    }
+
+    @Test
+    void stageProgressMapsAndClampsSequentialWindows() {
+        assertEquals(0.0, SchematicProgressWidget.stageProgress(0.0, 0.0, 0.6), 1e-6);
+        assertEquals(0.5, SchematicProgressWidget.stageProgress(0.3, 0.0, 0.6), 1e-6);
+        assertEquals(1.0, SchematicProgressWidget.stageProgress(0.6, 0.0, 0.6), 1e-6);
+        assertEquals(0.0, SchematicProgressWidget.stageProgress(0.6, 0.6, 1.0), 1e-6);
+        assertEquals(0.5, SchematicProgressWidget.stageProgress(0.8, 0.6, 1.0), 1e-6);
+        assertEquals(1.0, SchematicProgressWidget.stageProgress(1.2, 0.6, 1.0), 1e-6);
+    }
 }

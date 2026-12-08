@@ -39,17 +39,29 @@ public final class PanelLayout {
     /** A decoration placed over the picture: an icon, an arrow or a progress bar, by name. */
     public record Mark(String id, int x, int y, int width, int height) {}
 
+    /**
+     * One animated clip stage over the bottom half of a 2-half {@code W x 2H} progress sprite, GTNH style.
+     * {@code start} and {@code end} are normalised in {@code [0, 1]} so multi-stage flows run in sequence.
+     */
+    public record Stage(ArrowWidget.Direction direction, int x, int y, int width, int height, double start,
+                        double end) {}
+
     private final @Nullable ResourceLocation art;
+    private final boolean animatedArt;
     private final int width, height;
     private final List<Slot> slots;
     private final List<Mark> marks;
+    private final List<Stage> stages;
 
-    private PanelLayout(@Nullable ResourceLocation art, int width, int height, List<Slot> slots, List<Mark> marks) {
+    private PanelLayout(@Nullable ResourceLocation art, boolean animatedArt, int width, int height, List<Slot> slots,
+                        List<Mark> marks, List<Stage> stages) {
         this.art = art;
+        this.animatedArt = animatedArt;
         this.width = width;
         this.height = height;
         this.slots = List.copyOf(slots);
         this.marks = List.copyOf(marks);
+        this.stages = List.copyOf(stages);
     }
 
     public static Builder builder(int width, int height) {
@@ -58,6 +70,11 @@ public final class PanelLayout {
 
     public @Nullable ResourceLocation art() {
         return art;
+    }
+
+    /** True when {@link #art()} is a vertical 2-half sprite ({@code width x 2*height}): static top + mask bottom. */
+    public boolean animatedArt() {
+        return animatedArt;
     }
 
     /** Width and height of the picture. */
@@ -79,6 +96,10 @@ public final class PanelLayout {
 
     public List<Mark> marks() {
         return marks;
+    }
+
+    public List<Stage> stages() {
+        return stages;
     }
 
     /** Width of the whole panel, background border included. */
@@ -116,6 +137,12 @@ public final class PanelLayout {
         for (Mark m : marks) {
             if (!inside(m.x, m.y, m.width, m.height)) out.add("mark " + m.id + " is outside the picture");
         }
+        for (Stage s : stages) {
+            if (!inside(s.x, s.y, s.width, s.height))
+                out.add("stage " + s.direction + " is outside the picture");
+            if (s.start < 0.0 || s.end > 1.0 || s.start >= s.end)
+                out.add("stage " + s.direction + " has invalid range [" + s.start + ", " + s.end + "]");
+        }
         return out;
     }
 
@@ -131,8 +158,10 @@ public final class PanelLayout {
 
         private final int width, height;
         private @Nullable ResourceLocation art;
+        private boolean animatedArt;
         private final List<Slot> slots = new ArrayList<>();
         private final List<Mark> marks = new ArrayList<>();
+        private final List<Stage> stages = new ArrayList<>();
         private final Map<Kind, Map<Role, Integer>> next = new EnumMap<>(Kind.class);
 
         private Builder(int width, int height) {
@@ -144,6 +173,17 @@ public final class PanelLayout {
         /** The picture, drawn 1:1 (one texture pixel per GUI pixel), so the PNG should be {@code width x height}. */
         public Builder art(ResourceLocation texture) {
             this.art = texture;
+            this.animatedArt = false;
+            return this;
+        }
+
+        /**
+         * A vertical 2-half GTNH-style sprite ({@code width x 2*height}): top half is the static monochrome
+         * schematic, bottom half is the transparent + white animated progress overlay.
+         */
+        public Builder animatedArt(ResourceLocation texture) {
+            this.art = texture;
+            this.animatedArt = true;
             return this;
         }
 
@@ -166,8 +206,19 @@ public final class PanelLayout {
             return this;
         }
 
+        /** Adds a full-cycle {@code [0.0, 1.0]} animated clip stage over the bottom half of {@link #animatedArt}. */
+        public Builder stage(ArrowWidget.Direction direction, int x, int y, int w, int h) {
+            return stage(direction, x, y, w, h, 0.0, 1.0);
+        }
+
+        /** Adds a sequential animated clip stage active over {@code [start, end]} of the progress cycle. */
+        public Builder stage(ArrowWidget.Direction direction, int x, int y, int w, int h, double start, double end) {
+            stages.add(new Stage(direction, x, y, w, h, start, end));
+            return this;
+        }
+
         public PanelLayout build() {
-            return new PanelLayout(art, width, height, slots, marks);
+            return new PanelLayout(art, animatedArt, width, height, slots, marks, stages);
         }
     }
 }
