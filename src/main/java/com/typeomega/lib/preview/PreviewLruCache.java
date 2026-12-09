@@ -59,8 +59,12 @@ public final class PreviewLruCache<K, V> implements Map<K, V> {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public synchronized V remove(Object key) {
-        return backing.remove(key);
+        V removed = backing.remove(key);
+        // Same cleanup as eviction, so removed previews do not leave blocks in the dummy world.
+        if (removed != null) onEvict.accept((K) key, removed);
+        return removed;
     }
 
     @Override
@@ -82,9 +86,14 @@ public final class PreviewLruCache<K, V> implements Map<K, V> {
     public synchronized V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
         V existing = backing.get(key);
         if (existing != null) return existing;
-        // EN: Run the factory without holding the eviction iterator open so nested/reentrant reads stay safe.
-        // PT: Executa a fábrica fora da iteração de despejo para manter leituras aninhadas seguras.
-        // ZH: 在驱逐迭代之外执行工厂函数，避免嵌套读取时发生并发修改异常。
+        // EN: Not LinkedHashMap#computeIfAbsent: a factory that reads this cache would throw a
+        // ConcurrentModificationException there. The factory still runs under this object's lock (same thread, so
+        // reentrant reads are fine).
+        // PT: Não usa LinkedHashMap#computeIfAbsent: uma fábrica que lê este cache lançaria
+        // ConcurrentModificationException lá. A fábrica ainda roda sob a trava deste objeto (mesma thread, então
+        // leituras reentrantes funcionam).
+        // ZH: 不使用 LinkedHashMap#computeIfAbsent：若工厂函数读取本缓存，那里会抛出 ConcurrentModificationException。
+        // 工厂函数仍在本对象的锁内运行（同一线程，可重入读取没有问题）。
         V created = mappingFunction.apply(key);
         if (created != null) {
             backing.put(key, created);
