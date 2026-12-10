@@ -29,7 +29,19 @@ public enum TooltipIcon {
     GUIDE,
     WARNING,
     /** Flask with a white liquid, tinted with a fluid's own colour. */
-    FLUID_TINT;
+    FLUID_TINT,
+    STEAM,
+    WIRELESS,
+    LASER,
+    MULTI_AMP,
+    COIL,
+    CASING,
+    THREAD,
+    MODE,
+    EFFICIENCY,
+    LOCK,
+    STAR,
+    BIO;
 
     public static final ResourceLocation FONT = new ResourceLocation("typeomegalib", "tooltip_icons");
 

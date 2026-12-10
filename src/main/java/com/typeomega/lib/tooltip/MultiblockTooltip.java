@@ -45,6 +45,7 @@ public final class MultiblockTooltip {
         com.typeomega.lib.tooltip.paging.PagingTexts.init();
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
             com.typeomega.lib.tooltip.paging.TooltipPaging.init();
+            TooltipBordersClient.init();
         }
     }
 

@@ -172,11 +172,99 @@ def warning(d):
     d.rectangle([14.5 * K, 22 * K, 17.5 * K, 25 * K], fill=OUT)
 
 
+def steam(d):
+    for (x, y, r), c in (((10, 22, 6), (210, 220, 232)), ((22, 22, 6), (210, 220, 232)),
+                         ((16, 17, 7.5), (226, 232, 240))):
+        outlined(d, "ellipse", P((x - r, y - r), (x + r, y + r)), c)
+    d.rectangle([10 * K, 20 * K, 22 * K, 28 * K], fill=(226, 232, 240))
+    d.line(P((10, 28), (22, 28)), fill=OUT, width=int(2.2 * K))
+    d.line(P((12, 11), (10, 7), (14, 4), (17, 2)), fill=OUT, width=int(4.5 * K), joint="curve")
+    d.line(P((12, 11), (10, 7), (14, 4), (17, 2)), fill=(245, 158, 11), width=int(2.4 * K), joint="curve")
+
+
+def wireless(d):
+    for box, w, c in ((((4, 6), (28, 30)), 3.2, (56, 189, 248)),
+                      (((9, 12), (23, 26)), 3.0, (125, 211, 252))):
+        (x0, y0), (x1, y1) = P(*box)
+        d.arc([x0, y0, x1, y1], 215, 325, fill=OUT, width=int((w + 2.2) * K))
+        d.arc([x0, y0, x1, y1], 215, 325, fill=c, width=int(w * K))
+    outlined(d, "ellipse", P((12.5, 20.5), (19.5, 27.5)), (80, 225, 255))
+
+
+def laser(d):
+    d.line(P((3, 27), (22, 8)), fill=OUT, width=int(6.8 * K))
+    d.line(P((3, 27), (22, 8)), fill=(239, 68, 68), width=int(4.2 * K))
+    d.line(P((3, 27), (22, 8)), fill=(254, 202, 202), width=int(1.6 * K))
+    outlined(d, "poly", star_pts(24, 8, 7.5, 2.8, n=4, rot=0), (253, 224, 71))
+
+
+def multi_amp(d):
+    pts1 = P((14, 3), (4, 17), (11, 17), (8, 29), (19, 14), (12, 14))
+    pts2 = P((24, 3), (14, 17), (21, 17), (18, 29), (29, 14), (22, 14))
+    outlined(d, "poly", pts1, (80, 225, 255), width=1.9)
+    outlined(d, "poly", pts2, (251, 191, 36), width=1.9)
+
+
+def coil(d):
+    for y, c in ((4, (249, 115, 22)), (13.5, (251, 146, 60)), (23, (234, 88, 12))):
+        outlined(d, "poly", P((6, y), (26, y), (26, y + 5), (6, y + 5)), c, width=1.8)
+        d.line(P((8, y + 1.5), (24, y + 1.5)), fill=(255, 220, 170), width=K)
+
+
+def casing(d):
+    outlined(d, "poly", P((4, 4), (28, 4), (28, 28), (4, 28)), (148, 163, 184))
+    d.rectangle([8 * K, 8 * K, 24 * K, 24 * K], fill=(100, 116, 139), outline=OUT, width=int(1.4 * K))
+    for cx, cy in ((7, 7), (25, 7), (7, 25), (25, 25)):
+        d.ellipse([cx * K - 1.6 * K, cy * K - 1.6 * K, cx * K + 1.6 * K, cy * K + 1.6 * K], fill=(226, 232, 240))
+
+
+def thread(d):
+    outlined(d, "poly", P((4, 4), (28, 4), (28, 28), (4, 28)), (51, 65, 85))
+    for (x, y), c in (((7.5, 7.5), (56, 189, 248)), ((17.5, 7.5), (192, 132, 252)),
+                      ((7.5, 17.5), (74, 222, 128)), ((17.5, 17.5), (251, 191, 36))):
+        outlined(d, "poly", P((x, y), (x + 7, y), (x + 7, y + 7), (x, y + 7)), c, width=1.4)
+
+
+def mode(d):
+    outlined(d, "poly", P((5, 13), (5, 7), (19, 7), (19, 3), (28, 9.5), (19, 16), (19, 12), (9, 12), (9, 13)),
+             (251, 191, 36), width=1.8)
+    outlined(d, "poly", P((27, 19), (27, 25), (13, 25), (13, 29), (4, 22.5), (13, 16), (13, 20), (23, 20), (23, 19)),
+             (56, 189, 248), width=1.8)
+
+
+def efficiency(d):
+    outlined(d, "ellipse", P((4.5, 4.5), (13.5, 13.5)), (74, 222, 128), width=1.8)
+    outlined(d, "ellipse", P((18.5, 18.5), (27.5, 27.5)), (74, 222, 128), width=1.8)
+    d.line(P((25, 7), (7, 25)), fill=OUT, width=int(6.0 * K))
+    d.line(P((25, 7), (7, 25)), fill=(134, 239, 172), width=int(3.2 * K))
+
+
+def lock(d):
+    (x0, y0), (x1, y1) = P((9, 3), (23, 19))
+    d.arc([x0, y0, x1, y1], 180, 360, fill=OUT, width=int(5.4 * K))
+    d.arc([x0, y0, x1, y1], 180, 360, fill=(203, 213, 225), width=int(3.0 * K))
+    outlined(d, "poly", P((6, 13), (26, 13), (26, 28), (6, 28)), (245, 158, 11))
+    d.ellipse([13.5 * K, 18 * K, 18.5 * K, 23 * K], fill=OUT)
+
+
+def star(d):
+    outlined(d, "poly", star_pts(16, 16, 14, 4.5, n=4, rot=-90), (253, 224, 71))
+    d.ellipse([13 * K, 13 * K, 19 * K, 19 * K], fill=(255, 255, 255))
+
+
+def bio(d):
+    outlined(d, "poly", P((6, 26), (7, 17), (12, 10), (19, 6), (26, 6), (25, 14), (20, 21), (13, 25)),
+             (74, 222, 128))
+    d.line(P((8, 24), (21, 11)), fill=(22, 101, 52), width=int(2.2 * K))
+
+
 # Order = TooltipIcon ordinals; FLUID_TINT was added after 0.9.0, so it goes last.
 GLYPHS = [("parallels", parallels), ("eu", eu), ("heat", heat), ("time", time), ("speed", speed), ("fluid", fluid),
           ("bonus", bonus), ("malus", malus), ("overclock", overclock), ("perfect", perfect), ("mechanic", mechanic),
           ("scale", scale), ("item", item), ("pollution", pollution), ("guide", guide), ("warning", warning),
-          ("fluid_tint", fluid_tint)]
+          ("fluid_tint", fluid_tint), ("steam", steam), ("wireless", wireless), ("laser", laser),
+          ("multi_amp", multi_amp), ("coil", coil), ("casing", casing), ("thread", thread), ("mode", mode),
+          ("efficiency", efficiency), ("lock", lock), ("star", star), ("bio", bio)]
 
 sheet = Image.new("RGBA", (S * len(GLYPHS), S), (0, 0, 0, 0))
 for i, (_, draw) in enumerate(GLYPHS):

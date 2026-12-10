@@ -150,7 +150,7 @@ public final class TooltipPaging {
         String plain = text.getString();
         int rows = Math.max(1, font.split(text, Math.max(wrap, 10)).size());
         boolean separator = !plain.isEmpty() && plain.chars().allMatch(c -> c == '─');
-        boolean header = plain.startsWith("- ") && isGold(text);
+        boolean header = plain.startsWith("── ") || (plain.startsWith("- ") && isGold(text));
         boolean blank = plain.isBlank();
         return new TooltipPager.Line(rows * ROW, separator || header || blank, separator || blank);
     }

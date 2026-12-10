@@ -65,9 +65,10 @@ public final class MultiblockTooltipBuilder {
         return add(text.component(args).withStyle(ChatFormatting.GRAY));
     }
 
-    /** A red warning line, for limits that stop the machine. */
+    /** A red warning line, prefixed with the warning triangle glyph, for limits that stop the machine. */
     public MultiblockTooltipBuilder warning(Tr text, Object... args) {
-        return add(text.component(args).withStyle(ChatFormatting.RED));
+        return add(Component.empty().withStyle(ChatFormatting.RED).append(TooltipIcon.WARNING.glyph())
+                .append(text.component(args)));
     }
 
     /** Optional humour line (D-343), grey italics. */
@@ -90,24 +91,46 @@ public final class MultiblockTooltipBuilder {
         return add(Component.literal(SEPARATOR).withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    /** Section header with a leading rule and gold title: {@code ── Title ────────}. */
+    public MultiblockTooltipBuilder section(Tr title) {
+        return section(null, title, ChatFormatting.GOLD);
+    }
+
+    /** Section header with an icon and gold title: {@code ── [icon]Title ────────}. */
+    public MultiblockTooltipBuilder section(TooltipIcon icon, Tr title) {
+        return section(icon, title, ChatFormatting.GOLD);
+    }
+
+    /**
+     * Section header with an optional icon and custom colour; recognised as a page break boundary by
+     * {@code TooltipPager}.
+     */
+    public MultiblockTooltipBuilder section(TooltipIcon icon, Tr title, ChatFormatting color) {
+        MutableComponent line = Component.literal("── ").withStyle(ChatFormatting.DARK_GRAY);
+        if (icon != null) line.append(icon.glyph());
+        line.append(title.component().withStyle(color));
+        line.append(Component.literal(" " + "─".repeat(8)).withStyle(ChatFormatting.DARK_GRAY));
+        return add(line);
+    }
+
     public MultiblockTooltipBuilder table(TooltipRow... rows) {
         for (TooltipRow row : rows) add(row.build());
         return this;
     }
 
-    /** Green "Supports Multi-Amp, Laser Hatches and Wireless Hatches!" line. */
+    /** Green "Supports Multi-Amp, Laser Hatches and Wireless Hatches!" line with hatch icons. */
     public MultiblockTooltipBuilder hatches(Hatch... hatches) {
         if (hatches.length == 0) return this;
-        MutableComponent list = hatches[0].text().component();
+        MutableComponent list = hatches[0].formatted();
         for (int i = 1; i < hatches.length; i++) {
-            Component next = hatches[i].text().component();
+            Component next = hatches[i].formatted();
             list = i == hatches.length - 1 ? TooltipTexts.AND.component(list, next) :
                     list.append(", ").append(next);
         }
         return add(TooltipTexts.SUPPORTS.component(list).withStyle(ChatFormatting.GREEN));
     }
 
-    /** "Modes: A, B, C" when the controller switches between recipe types. */
+    /** "Modes: A, B, C" with mode icon when the controller switches between recipe types. */
     public MultiblockTooltipBuilder modes(List<? extends Component> modes) {
         if (modes.size() < 2) return this;
         MutableComponent list = Component.empty();
@@ -115,7 +138,8 @@ public final class MultiblockTooltipBuilder {
             if (i > 0) list.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
             list.append(modes.get(i).copy().withStyle(ChatFormatting.WHITE));
         }
-        return add(StructureTexts.MODES.component(list).withStyle(ChatFormatting.GRAY));
+        return add(Component.empty().withStyle(ChatFormatting.GRAY).append(TooltipIcon.MODE.glyph())
+                .append(StructureTexts.MODES.component(list)));
     }
 
     /**

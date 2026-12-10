@@ -37,7 +37,11 @@ public final class TooltipRow {
         MutableComponent line = Component.empty().append(name);
         for (int i = 0; i < values.length; i++) {
             separator(line);
-            line.append(TooltipArg.component(values[i]).withStyle(VALUE_COLORS[i % VALUE_COLORS.length]));
+            if (values[i] instanceof Component c && (!c.getStyle().isEmpty() || !c.getSiblings().isEmpty())) {
+                line.append(c.copy());
+            } else {
+                line.append(TooltipArg.component(values[i]).withStyle(VALUE_COLORS[i % VALUE_COLORS.length]));
+            }
         }
         if (effect != null) {
             separator(line);
