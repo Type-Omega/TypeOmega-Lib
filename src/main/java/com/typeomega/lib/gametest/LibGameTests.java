@@ -85,7 +85,8 @@ public final class LibGameTests {
         h.assertTrue(heat.getSiblings().get(0).getStyle().getColor().getValue() == 0xFFFFFF,
                 "the icon keeps its own colours (drawn white)");
         h.assertTrue(TooltipArg.eu(1024).getString().endsWith("1,024"), "EU keeps thousands separators");
-        h.assertTrue(TooltipArg.mechanic("Budget").getStyle().isUnderlined(), "the mechanic is underlined");
+        h.assertTrue(TooltipArg.mechanic("Budget").getSiblings().get(1).getStyle().isUnderlined(),
+                "the mechanic text after its icon is underlined");
         h.succeed();
     }
 
