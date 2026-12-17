@@ -3,6 +3,9 @@ package com.typeomega.lib.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.sun.management.ThreadMXBean;
+import com.typeomega.lib.data.experimental.CachedHashObjectMap;
+import com.typeomega.lib.data.experimental.EnumIntTable;
+import com.typeomega.lib.data.experimental.GenerationCache;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.lang.management.ManagementFactory;
@@ -117,6 +120,64 @@ final class CollectionComparisonBenchTest {
             for (final String k : lookupKeys) sum += fastutilMap.get(k);
             return sum;
         });
+
+        final CachedHashObjectMap<String, Integer> cachedMap = new CachedHashObjectMap<>(n);
+        for (int i = 0; i < n; i++) cachedMap.put(keys[i], i);
+        assertEquals(n, cachedMap.size());
+        assertEquals(42, cachedMap.get(lookupKeys[42]));
+
+        bench("BENCH_LIB_EQ", "CachedHashObjectMap_lookup", () -> {
+            long sum = 0;
+            for (final String k : lookupKeys) sum += cachedMap.get(k);
+            return sum;
+        });
+    }
+
+    @Test
+    void experimentalPrototypesCorrectnessAndBench() {
+        final EnumIntTable<Direction> table = new EnumIntTable<>(Direction.class, -1);
+        table.put(Direction.NORTH, 0);
+        assertEquals(0, table.get(Direction.NORTH));
+        assertEquals(-1, table.get(Direction.SOUTH));
+        assertEquals(1, table.size());
+        assertEquals(5, table.addTo(Direction.NORTH, 5));
+        table.remove(Direction.NORTH);
+        assertEquals(0, table.size());
+
+        final EnumMap<Direction, Integer> enumMap = new EnumMap<>(Direction.class);
+        for (final Direction d : Direction.values()) {
+            enumMap.put(d, 1);
+            table.put(d, 1);
+        }
+        bench("BENCH_LIB_ENUM", "EnumMap_increment_6keys", () -> {
+            long sum = 0;
+            for (int r = 0; r < 1000; r++) {
+                for (final Direction d : Direction.values()) {
+                    int next = enumMap.get(d) + 1;
+                    enumMap.put(d, next);
+                    sum += next;
+                }
+            }
+            return sum;
+        });
+        bench("BENCH_LIB_ENUM", "EnumIntTable_increment_6keys", () -> {
+            long sum = 0;
+            for (int r = 0; r < 1000; r++) {
+                for (final Direction d : Direction.values()) {
+                    sum += table.addTo(d, 1);
+                }
+            }
+            return sum;
+        });
+
+        final GenerationCache<String, Integer> cache = new GenerationCache<>();
+        assertEquals(3, cache.getOrCompute("abc", String::length));
+        assertEquals(3, cache.getOrCompute("abc", s -> 999));
+        assertEquals(1, cache.hits());
+        assertEquals(1, cache.misses());
+        cache.invalidate();
+        assertEquals(0, cache.size());
+        assertEquals(1, cache.generation());
     }
 
     private static void bench(final String tag, final String name, final LongSupplier op) {
