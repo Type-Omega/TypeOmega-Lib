@@ -8,7 +8,12 @@
     "GameTestRegistryMixin"
   ],
   "client": [
-    "GuidebookLevelRendererMixin"
+    "BlendModeAccessor",
+    "GameRendererShaderPackBridgeMixin",
+    "GuidebookLevelRendererMixin",
+    "PatternPreviewHookMixin",
+    "PatternPreviewMbPatternAccessor",
+    "WorldSceneRendererPreviewMixin"
   ],
   "injectors": {
     "defaultRequire": 1
