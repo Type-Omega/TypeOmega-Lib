@@ -430,61 +430,21 @@ public final class Int128 extends Number implements Comparable<Int128> {
         }
     }
 
+    // EN: Overflow can wrap during arithmetic, not when reading signed decimal data.
+    // PT: O overflow pode dar a volta na aritmética, mas não na leitura de dados decimais.
+    // ZH: 算术运算允许溢出回绕，读取有符号十进制数据时不允许。
     public static Int128 fromString(@NotNull String str) {
-        str = str.trim();
-        if (str.isEmpty()) {
-            throw new NumberFormatException("empty string");
-        } else {
-            return fromDecimalString(str);
-        }
+        BigInteger value = new BigInteger(str.trim());
+        if (value.bitLength() > 127) throw new NumberFormatException("Decimal outside the signed 128-bit range");
+        return fromBigInteger(value);
     }
 
     public static Int128 fromString(@NotNull String str, Int128 defaultValue) {
+        if (str == null) return defaultValue;
         try {
             return fromString(str);
-        } catch (Exception var3) {
+        } catch (NumberFormatException ignored) {
             return defaultValue;
-        }
-    }
-
-    private static Int128 fromDecimalString(@NotNull String str) {
-        boolean negative = false;
-        int start = 0;
-        if (str.charAt(0) == '-') {
-            negative = true;
-            start = 1;
-        } else if (str.charAt(0) == '+') {
-            start = 1;
-        }
-
-        if (start >= str.length()) {
-            throw new NumberFormatException("no digits");
-        } else {
-            if (str.length() - start <= 18) {
-                try {
-                    long value = Long.parseLong(str.substring(start));
-                    return new Int128(negative ? -value : value);
-                } catch (NumberFormatException var7) {}
-            }
-
-            Int128 result = new Int128();
-            Int128 ten = new Int128(10L);
-
-            for (int i = start; i < str.length(); ++i) {
-                char c = str.charAt(i);
-                if (c < '0' || c > '9') {
-                    throw new NumberFormatException("invalid digit: " + c);
-                }
-
-                result.multiply(ten);
-                result.add(new Int128((long) (c - 48)));
-            }
-
-            if (negative) {
-                result.negate();
-            }
-
-            return result;
         }
     }
 
