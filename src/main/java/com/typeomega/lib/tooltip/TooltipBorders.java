@@ -50,7 +50,10 @@ public final class TooltipBorders {
     /** Resolves the tooltip border theme for {@code stack}, or {@code null} for vanilla's default border. */
     public static TooltipTheme of(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return resolve(ForgeRegistries.ITEMS.getKey(stack.getItem()), stack);
+    }
+
+    static TooltipTheme resolve(ResourceLocation id, ItemStack stack) {
         if (id != null) {
             TooltipTheme exact = BY_ID.get(id);
             if (exact != null) return exact;

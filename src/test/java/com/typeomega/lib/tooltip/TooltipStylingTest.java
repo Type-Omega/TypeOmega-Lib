@@ -34,6 +34,31 @@ class TooltipStylingTest {
     }
 
     @Test
+    void exactBorderThenFirstMatchingResolverThenVanilla() {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("typeomega", "border_test");
+        assertNull(TooltipBorders.resolve(id, null));
+        var calls = new java.util.ArrayList<String>();
+        TooltipBorders.registerResolver(stack -> {
+            calls.add("miss");
+            return null;
+        });
+        TooltipBorders.registerResolver(stack -> {
+            calls.add("first");
+            return TooltipTheme.STEEL;
+        });
+        TooltipBorders.registerResolver(stack -> {
+            throw new AssertionError("must not consult later resolvers after a match");
+        });
+        assertEquals(TooltipTheme.STEEL, TooltipBorders.resolve(id, null));
+        assertEquals(List.of("miss", "first"), calls);
+        calls.clear();
+        TooltipBorders.register(id, TooltipTheme.STEAM);
+        assertEquals(TooltipTheme.STEAM, TooltipBorders.resolve(id, null));
+        assertTrue(calls.isEmpty());
+        assertNull(TooltipBorders.of((net.minecraft.world.item.ItemStack) null));
+    }
+
+    @Test
     void bitmapFontHas29GlyphsMatchingEnum() throws Exception {
         assertEquals(29, TooltipIcon.values().length);
 
